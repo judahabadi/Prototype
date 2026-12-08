@@ -106,6 +106,7 @@ struct AccountFlowView: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 17, weight: .semibold))
         }
+        .accessibilityLabel("Back")
         .frame(width: 30, height: 30)
         .padding(.leading, 16)
         .padding(.top, 4)

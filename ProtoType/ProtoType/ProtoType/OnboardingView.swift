@@ -60,6 +60,8 @@ struct OnboardingView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 17, weight: .semibold))
             }
+            .accessibilityLabel("Back")
+            .accessibilityHidden(step == 0 || step == 1)
             .frame(width: 30, height: 30)
             .opacity(step > 0 && step != 1 ? 1 : 0)
             .disabled(step == 0 || step == 1)

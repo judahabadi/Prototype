@@ -3,9 +3,8 @@
 ## 2026-06-01
 
 ### Project structure
-- Two build configs coexist: root `project.yml` (XcodeGen) and `ProtoType/ProtoType/ProtoType.xcodeproj` (actual Xcode project used for builds).
+- The only build config is `ProtoType/ProtoType/ProtoType.xcodeproj` (the old XcodeGen `project.yml` was removed 2026-12-08).
 - The real `.xcodeproj` has team `7KQ7FD9TAX`, automatic signing, and bundle IDs under `com.prototype.app.*`.
-- The `project.yml` at root describes a different bundle ID scheme (`com.prototype.keyboard.*`) — these are out of sync.
 
 ### Xcode Cloud progress
 - Step 2 done: bundle IDs and App Group `group.harrykhizer.ProtoType` registered in Developer Portal.

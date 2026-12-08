@@ -99,6 +99,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             kbState.targetLanguage = langs.target
             reloadForLanguageChange()
         }
+        kbState.hasPremium = AppGroup.defaults.bool(forKey: AppGroup.premiumKey)
         applyFeedbackSettings()
     }
 

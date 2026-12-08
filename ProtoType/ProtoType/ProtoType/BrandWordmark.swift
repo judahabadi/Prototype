@@ -48,10 +48,11 @@ struct BrandWordmark: View {
 
     private var logotype: Text {
         let tracking = fontSize * -0.02
-        return Text("Proto").font(BrandFont.bold(fontSize)).foregroundStyle(ink).tracking(tracking)
-            + Text("(").font(BrandFont.regular(fontSize)).foregroundStyle(BrandColor.green).tracking(tracking)
-            + Text("Type").font(BrandFont.bold(fontSize)).foregroundStyle(ink).tracking(tracking)
-            + Text(")").font(BrandFont.regular(fontSize)).foregroundStyle(BrandColor.green)
+        let proto = Text("Proto").font(BrandFont.bold(fontSize)).foregroundStyle(ink).tracking(tracking)
+        let open = Text("(").font(BrandFont.regular(fontSize)).foregroundStyle(BrandColor.green).tracking(tracking)
+        let type = Text("Type").font(BrandFont.bold(fontSize)).foregroundStyle(ink).tracking(tracking)
+        let close = Text(")").font(BrandFont.regular(fontSize)).foregroundStyle(BrandColor.green)
+        return Text("\(proto)\(open)\(type)\(close)")
     }
 }
 

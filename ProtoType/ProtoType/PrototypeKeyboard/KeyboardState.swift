@@ -7,6 +7,8 @@ import Observation
 final class KeyboardState {
     var nativeLanguage: Language
     var targetLanguage: Language
+    /// Subscribed (written by the app to the App Group). Gates live translation.
+    var hasPremium = AppGroup.defaults.bool(forKey: AppGroup.premiumKey)
 
     init(native: Language, target: Language) {
         self.nativeLanguage = native

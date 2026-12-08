@@ -44,6 +44,13 @@ private struct HomeTab: View {
         var id: Self { self }
     }
 
+    /// e.g. "$4.99/month after 3-day free trial", from StoreKit.
+    private var upgradeSubtitle: String {
+        guard let price = manager.displayPrice else { return "See plans" }
+        if let trial = manager.trialLength { return "\(price)/month after \(trial) free trial" }
+        return "\(price)/month"
+    }
+
     var body: some View {
         @Bindable var state = appState
 
@@ -62,22 +69,23 @@ private struct HomeTab: View {
                 }
             }
 
-            // Trial banner
-            if !manager.isSubscribed && !manager.trialExpired {
+            // Upgrade banner
+            if !manager.hasPremium {
                 Section {
                     HStack(spacing: 12) {
-                        Image(systemName: "clock.fill")
+                        Image(systemName: "crown.fill")
                             .font(.system(size: 22))
                             .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(manager.trialDaysRemaining) day\(manager.trialDaysRemaining == 1 ? "" : "s") left in trial")
+                            Text(manager.trialLength.map { "Start your \($0) free trial" } ?? "Unlock ProtoType Premium")
                                 .font(.system(size: 15, weight: .medium))
-                            Text("Subscribe to keep using ProtoType")
+                            Text("Translation and predictions in your keyboard")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("Subscribe") { showPaywall = true }
+                        Button(manager.trialLength == nil ? "Subscribe" : "Try free") { showPaywall = true }
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 15)
@@ -144,7 +152,7 @@ private struct HomeTab: View {
                 Button("Delete", role: .destructive) { account.deleteAccount() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This signs you out and removes your synced languages from iCloud. Your subscription is managed by Apple and isn't affected.")
+                Text("This signs you out and removes your synced languages from iCloud. To also disconnect your Apple ID, go to Settings → Apple Account → Sign in with Apple → ProtoType. Your subscription is managed by Apple and isn't affected.")
             }
 
             // Subscription
@@ -185,7 +193,7 @@ private struct HomeTab: View {
                                 Text("Upgrade to Premium")
                                     .font(.system(size: 16))
                                     .foregroundStyle(.primary)
-                                Text("$4.99/month after 3-day free trial")
+                                Text(upgradeSubtitle)
                                     .font(.system(size: 13))
                                     .foregroundStyle(.secondary)
                             }
@@ -242,6 +250,7 @@ private struct LanguagePairCard: View {
                     .rotationEffect(.degrees(swapAngle))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Swap languages")
 
             LanguageCell(language: appState.targetLanguage, role: "Learning", action: onPickTarget)
                 .opacity(dimmed ? 0.25 : 1)
@@ -282,6 +291,8 @@ private struct LanguageCell: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(role): \(language.displayName)")
+        .accessibilityHint("Choose a different language")
     }
 }
 

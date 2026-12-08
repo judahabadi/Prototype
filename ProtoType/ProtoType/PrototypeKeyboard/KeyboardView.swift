@@ -31,7 +31,7 @@ struct ProtoTypeKeyboardView: View {
     private var barSuggestions: [BarSuggestion] {
         autocompleteContext.suggestions.prefix(3).map {
             BarSuggestion(text: $0.text,
-                          subtitle: translator.translation(for: $0.text),
+                          subtitle: state.hasPremium ? translator.translation(for: $0.text) : nil,
                           isAutocorrect: $0.isAutocorrect)
         }
     }
@@ -72,7 +72,8 @@ struct ProtoTypeKeyboardView: View {
         }
         // Apple Translation: keep a live session for the current language pair and
         // translate the words shown in the bar. Glosses land asynchronously.
-        .translationTask(translator.configuration) { session in
+        // Live translation is a Premium feature; typing and predictions stay free.
+        .translationTask(state.hasPremium ? translator.configuration : nil) { session in
             await translator.run(session: session, initial: currentWords)
         }
         .onChange(of: currentWords) { _, words in
@@ -94,6 +95,7 @@ struct ProtoTypeKeyboardView: View {
         guard index < suggestions.count else { return }
         let suggestion = suggestions[index]
         if translation {
+            guard state.hasPremium else { return }
             if let gloss = translator.translation(for: suggestion.text), !gloss.isEmpty {
                 services.actionHandler.handle(Autocomplete.Suggestion(text: gloss))
             }

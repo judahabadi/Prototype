@@ -6,9 +6,7 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if manager.shouldShowPaywall {
-                PaywallView(isHardBlock: true)
-            } else if appState.hasCompletedOnboarding {
+            if appState.hasCompletedOnboarding {
                 HomeView()
                     .environment(appState)
             } else {
