@@ -76,9 +76,7 @@ struct PrivacyPolicyView: View {
                     }
 
                     PolicySection(title: "Contact") {
-                        Text("Questions about this policy? Email us at ")
-                        + Text("support@prototype-app.com")
-                            .foregroundStyle(.blue)
+                        Text("Questions about this policy? Email us at \(Text("support@prototype-app.com").foregroundStyle(.blue))")
                     }
                 }
                 .padding(.horizontal, 20)

@@ -1,52 +1,56 @@
 import StoreKit
 import Foundation
+import Observation
 
 @MainActor
-final class SubscriptionManager: Observable {
+@Observable
+final class SubscriptionManager {
     static let shared = SubscriptionManager()
 
-    // TEMPORARY: bypass the paywall so the app can be tested before the
-    // subscription product is live in App Store Connect. Set back to false
-    // (or delete) once the product exists and you want to test purchasing.
+    // Debug builds skip the paywall so the app can be tested without a
+    // subscription. TestFlight and App Store (Release) builds always enforce it.
+    #if DEBUG
     static let bypassPaywallForTesting = true
+    #else
+    static let bypassPaywallForTesting = false
+    #endif
 
-    // Update this product ID after creating it in App Store Connect
-    static let productID = "com.harrykhizer.ProtoType.premium.monthly"
+    // Must match the subscription product ID in App Store Connect.
+    static let productID = "com.prototype.app.ProtoType.premium.monthly"
 
     private(set) var isSubscribed = false
     private(set) var isLoading = false
+    /// The subscription as Apple sells it in the user's storefront (real, localized price).
+    private(set) var product: Product?
+    /// True when Apple will give this user the free-trial intro offer.
+    private(set) var isEligibleForTrial = false
 
-    private let trialStartKey = "trialStartDate"
-    private let trialDays: Double = 3
+    /// Premium features unlocked (subscribed, or a Debug build).
+    var hasPremium: Bool { isSubscribed || Self.bypassPaywallForTesting }
+
+    /// e.g. "$4.99", localized by Apple. Nil until the product loads.
+    var displayPrice: String? { product?.displayPrice }
+
+    /// e.g. "3-day", from the intro offer set up in App Store Connect.
+    var trialLength: String? {
+        guard isEligibleForTrial,
+              let offer = product?.subscription?.introductoryOffer,
+              offer.paymentMode == .freeTrial else { return nil }
+        let period = offer.period
+        let unit: String
+        switch period.unit {
+        case .day: unit = "day"
+        case .week: unit = "week"
+        case .month: unit = "month"
+        case .year: unit = "year"
+        @unknown default: unit = "day"
+        }
+        return "\(period.value)-\(unit)"
+    }
 
     private init() {
         Task { await refresh() }
         Task { await listenForTransactions() }
-    }
-
-    // MARK: - Trial
-
-    var trialStartDate: Date {
-        if let saved = UserDefaults.standard.object(forKey: trialStartKey) as? Date {
-            return saved
-        }
-        let now = Date()
-        UserDefaults.standard.set(now, forKey: trialStartKey)
-        return now
-    }
-
-    var trialDaysRemaining: Int {
-        let elapsed = Date().timeIntervalSince(trialStartDate) / 86_400
-        return max(0, Int(ceil(trialDays - elapsed)))
-    }
-
-    var trialExpired: Bool {
-        Date().timeIntervalSince(trialStartDate) >= trialDays * 86_400
-    }
-
-    var shouldShowPaywall: Bool {
-        if Self.bypassPaywallForTesting { return false }
-        return !isSubscribed && trialExpired
     }
 
     // MARK: - Purchase
@@ -55,19 +59,15 @@ final class SubscriptionManager: Observable {
         isLoading = true
         defer { isLoading = false }
 
-        let products = try await Product.products(for: [Self.productID])
-        guard let product = products.first else {
-            throw SubscriptionError.productNotFound
-        }
+        if product == nil { await loadProduct() }
+        guard let product else { throw SubscriptionError.productNotFound }
         let result = try await product.purchase()
         switch result {
         case .success(let verification):
             let transaction = try verification.payloadValue
             await transaction.finish()
             await refresh()
-        case .userCancelled:
-            break
-        case .pending:
+        case .userCancelled, .pending:
             break
         @unknown default:
             break
@@ -83,7 +83,15 @@ final class SubscriptionManager: Observable {
 
     // MARK: - Status
 
+    func loadProduct() async {
+        product = try? await Product.products(for: [Self.productID]).first
+        if let subscription = product?.subscription {
+            isEligibleForTrial = await subscription.isEligibleForIntroOffer
+        }
+    }
+
     func refresh() async {
+        if product == nil { await loadProduct() }
         var subscribed = false
         for await result in Transaction.currentEntitlements {
             guard let transaction = try? result.payloadValue else { continue }
@@ -94,7 +102,8 @@ final class SubscriptionManager: Observable {
             }
         }
         isSubscribed = subscribed
-        AppGroup.defaults.set(subscribed, forKey: "isSubscribed")
+        // The keyboard reads this to unlock translation and predictions.
+        AppGroup.defaults.set(hasPremium, forKey: AppGroup.premiumKey)
     }
 
     private func listenForTransactions() async {

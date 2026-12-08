@@ -20,7 +20,6 @@
    ```bash
    open ProtoType/ProtoType/ProtoType.xcodeproj
    ```
-   Do **not** run XcodeGen — `project.yml` is out of sync with the real `.xcodeproj`.
 
 3. **Bump the version** (if shipping a new App Store version)
    - In Xcode: select the `ProtoType` target → General → Version (marketing) and Build (integer, increment by 1).

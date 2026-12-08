@@ -93,6 +93,7 @@ enum AppGroup {
     static let hapticsKey = "hapticFeedback"
     static let clicksKey = "keyboardClicks"
     static let onboardingDismissedKey = "onboardingDismissed"
+    static let premiumKey = "hasPremium"
 
     static var defaults: UserDefaults {
         UserDefaults(suiteName: id) ?? .standard

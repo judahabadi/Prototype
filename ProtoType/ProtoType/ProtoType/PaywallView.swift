@@ -1,12 +1,9 @@
 import SwiftUI
 import StoreKit
 
-/// Subscription paywall. Presented as a sheet from the dashboard, or — when
-/// `isHardBlock` is true (trial expired, swapped in as the root view) — as a
-/// full-screen block with no way to dismiss.
+/// Subscription paywall, presented as a sheet from the dashboard. Price and
+/// free-trial length come from Apple (StoreKit), never hardcoded.
 struct PaywallView: View {
-    var isHardBlock = false
-
     @Environment(\.dismiss) private var dismiss
     @State private var manager = SubscriptionManager.shared
     @State private var errorMessage: String?
@@ -25,12 +22,10 @@ struct PaywallView: View {
                     .padding(.top, 40)
 
                 VStack(spacing: 8) {
-                    Text(isHardBlock ? "Your free trial has ended" : "ProtoType Premium")
+                    Text("ProtoType Premium")
                         .font(.system(size: 26, weight: .bold))
 
-                    Text(isHardBlock
-                         ? "Subscribe to keep translating as you type — in every app, in every language."
-                         : "Translate as you type — in every app, in every language.")
+                    Text("Translate as you type — in every app, in every language.")
                         .font(.system(size: 15))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -41,19 +36,18 @@ struct PaywallView: View {
             .padding(.bottom, 30)
             .background(Color(.secondarySystemGroupedBackground))
             .overlay(alignment: .topTrailing) {
-                if !isHardBlock {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 30, height: 30)
-                            .background(Color(.tertiarySystemFill), in: Circle())
-                    }
-                    .padding(.top, 14)
-                    .padding(.trailing, 16)
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(Color(.tertiarySystemFill), in: Circle())
                 }
+                .accessibilityLabel("Close")
+                .padding(.top, 14)
+                .padding(.trailing, 16)
             }
 
             // Features
@@ -89,7 +83,7 @@ struct PaywallView: View {
                             ProgressView()
                                 .tint(.white)
                         } else {
-                            Text(isHardBlock ? "Subscribe — $4.99/month" : "Try 3 Days Free — then $4.99/month")
+                            Text(ctaTitle)
                                 .font(.system(size: 17, weight: .semibold))
                         }
                     }
@@ -98,7 +92,7 @@ struct PaywallView: View {
                     .background(Color.accentColor)
                     .clipShape(RoundedRectangle(cornerRadius: 13))
                 }
-                .disabled(manager.isLoading)
+                .disabled(manager.isLoading || manager.displayPrice == nil)
 
                 Button("Restore Purchase") {
                     Task { await manager.restore() }
@@ -125,8 +119,8 @@ struct PaywallView: View {
         .background(Color(.systemGroupedBackground))
         .presentationDetents([.fraction(0.93)])
         .presentationCornerRadius(38)
-        .presentationDragIndicator(isHardBlock ? .hidden : .visible)
-        .interactiveDismissDisabled(isHardBlock)
+        .presentationDragIndicator(.visible)
+        .task { if manager.product == nil { await manager.loadProduct() } }
         .sheet(isPresented: $showPrivacyPolicy) {
             PrivacyPolicyView()
         }
@@ -135,6 +129,16 @@ struct PaywallView: View {
         } message: {
             Text(errorMessage ?? "Please try again.")
         }
+    }
+
+    /// "Start 3-day free trial, then $4.99/month" when Apple offers the trial,
+    /// otherwise "Subscribe for $4.99/month". Both values come from StoreKit.
+    private var ctaTitle: String {
+        guard let price = manager.displayPrice else { return "Loading…" }
+        if let trial = manager.trialLength {
+            return "Start \(trial) free trial, then \(price)/month"
+        }
+        return "Subscribe for \(price)/month"
     }
 
     private func subscribe() async {
@@ -178,8 +182,4 @@ private struct FeatureRow: View {
 
 #Preview("Sheet") {
     Color.clear.sheet(isPresented: .constant(true)) { PaywallView() }
-}
-
-#Preview("Hard block") {
-    PaywallView(isHardBlock: true)
 }

@@ -6,20 +6,13 @@ keyboard extension that does the work.
 
 ## Build
 
-The Xcode project is generated from `project.yml` with [XcodeGen][xg] —
-this keeps the build configuration reviewable in git instead of inside
-a binary `.pbxproj`.
+Open the Xcode project directly (it is the source of truth for builds):
 
-    brew install xcodegen
-    cd "ProtoType Keyboard"
-    xcodegen generate
-    open Prototype.xcodeproj
+    open ProtoType/ProtoType/ProtoType.xcodeproj
 
 Both targets share the App Group `group.harrykhizer.ProtoType`
 (declared in `*.entitlements`). The keyboard extension reads the
 selected language pair from this group's `UserDefaults` at viewDidLoad.
-
-[xg]: https://github.com/yonaskolb/XcodeGen
 
 ## Layout
 
@@ -31,7 +24,6 @@ selected language pair from this group's `UserDefaults` at viewDidLoad.
       Resources/             24 translation_*.json dictionaries
     scripts/
       build_seed_dictionaries.py    regenerates the 24 JSON files
-    project.yml              XcodeGen project definition
 
 ## Translation dictionaries — important
 
@@ -55,8 +47,7 @@ from a real source. Recommended sources, all permissively licensed:
 - **Tatoeba** sentence pairs (CC BY) — extract aligned word frequencies.
 
 Drop the expanded files in `PrototypeKeyboard/Resources/` with the same
-schema (flat `{ "lowercase_word": "translation" }`) and re-run
-`xcodegen generate`. The schema, file naming convention, and lookup
+schema (flat `{ "lowercase_word": "translation" }`). The schema, file naming convention, and lookup
 path do not need to change.
 
 ## Architecture notes

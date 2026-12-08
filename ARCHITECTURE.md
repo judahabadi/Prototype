@@ -30,7 +30,7 @@ ProtoType/             host app only
   ProtoTypeApp.swift, ContentView.swift, HomeView.swift …
 ```
 
-There is also a `project.yml` at repo root (XcodeGen). It is **out of sync** with the actual `.xcodeproj` — do not regenerate from it. The `.xcodeproj` is the source of truth for builds.
+The `.xcodeproj` is the source of truth for builds (the old XcodeGen `project.yml` was removed).
 
 ---
 
