@@ -222,7 +222,8 @@ private struct HomeTab: View {
             switch side {
             case .native:
                 LanguagePickerSheet(title: "I speak", selection: $state.nativeLanguage,
-                                    other: appState.targetLanguage)
+                                    other: appState.targetLanguage,
+                                    languages: Language.allCases.filter(\.isTypingLanguage))
             case .target:
                 LanguagePickerSheet(title: "I'm learning", selection: $state.targetLanguage,
                                     other: appState.nativeLanguage)
@@ -253,6 +254,8 @@ private struct LanguagePairCard: View {
                     .rotationEffect(.degrees(swapAngle))
             }
             .buttonStyle(.plain)
+            .disabled(!appState.canSwap)
+            .opacity(appState.canSwap ? 1 : 0.35)
             .accessibilityLabel("Swap languages")
 
             LanguageCell(language: appState.targetLanguage, role: "Learning", action: onPickTarget)

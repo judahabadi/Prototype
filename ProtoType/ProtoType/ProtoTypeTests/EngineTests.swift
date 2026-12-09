@@ -64,6 +64,17 @@ struct AutocorrectEngineTests {
         // i->o adjacent should be cheaper than i->a (far).
         #expect(e.weightedDistance("wint", "wont") < e.weightedDistance("wint", "want"))
     }
+
+    // Swapped letters beat an adjacent-key substitution: teh -> the, not ten.
+    @Test(arguments: [("teh", ["ten", "the"], "the"), ("thier", ["thief", "their"], "their"),
+                      ("yuo", ["yup", "you"], "you"), ("wnat", ["what", "want"], "want")])
+    func prefersSwappedLetters(typed: String, guesses: [String], want: String) {
+        #expect(AutocorrectEngine().reranked(guesses, typed: typed).first == want)
+    }
+
+    @Test func swapCostsLessThanAdjacentSubstitution() {
+        #expect(AutocorrectEngine().weightedDistance("teh", "the") == AutocorrectEngine.transpositionCost)
+    }
 }
 
 struct TranslationEngineTests {
@@ -78,5 +89,15 @@ struct TranslationEngineTests {
         let e = TranslationEngine()
         e.loadDictionary(["hola": "hello"])
         #expect(e.translation(for: "zzz") == nil)
+    }
+}
+
+struct EstimatedUnigramTests {
+    @Test func higherAndMoreFrequentListPositionsScoreMore() {
+        let counts = Dictionary(uniqueKeysWithValues: NextWordEngine.estimatedUnigrams(from: [
+            "a": ["bien", "casa"], "b": ["bien"]
+        ]))
+        #expect(counts["bien"] == 3)   // 2 (top of a) + 1 (only item of b)
+        #expect(counts["casa"] == 1)
     }
 }

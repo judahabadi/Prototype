@@ -11,7 +11,7 @@ final class AppState {
     }
 
     var nativeLanguage: Language {
-        get { Language(rawValue: AppGroup.defaults.string(forKey: AppGroup.nativeKey) ?? "") ?? .english }
+        get { Language.native(from: AppGroup.defaults.string(forKey: AppGroup.nativeKey)) }
         set {
             AppGroup.defaults.set(newValue.rawValue, forKey: AppGroup.nativeKey)
             AccountManager.shared.pushSettings()
@@ -42,7 +42,11 @@ final class AppState {
         keyboardHasLoaded = AppGroup.defaults.bool(forKey: "keyboardDidLoad")
     }
 
+    /// Swapping would make the target the typing language, so only allow it for typing languages.
+    var canSwap: Bool { targetLanguage.isTypingLanguage }
+
     func swapLanguages() {
+        guard canSwap else { return }
         let old = nativeLanguage
         nativeLanguage = targetLanguage
         targetLanguage = old

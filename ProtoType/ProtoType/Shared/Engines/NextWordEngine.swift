@@ -78,6 +78,31 @@ final class NextWordEngine {
         return engine
     }
 
+    /// Engine for the user's typing language. English uses its real frequency
+    /// list; other languages only ship `ngrams_{iso}.json`, so word frequency
+    /// for completions is estimated from how often (and how high) each word
+    /// appears in the next-word lists.
+    static func forLanguage(_ language: Language, in bundle: Bundle = .main) -> NextWordEngine? {
+        if language == .english { return english(in: bundle) }
+        guard let url = bundle.url(forResource: "ngrams_\(language.isoCode)", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let lists = try? JSONDecoder().decode([String: [String]].self, from: data)
+        else { return nil }
+        let engine = NextWordEngine()
+        engine.load(bigramLists: lists, unigrams: estimatedUnigrams(from: lists))
+        return engine
+    }
+
+    static func estimatedUnigrams(from lists: [String: [String]]) -> [(String, Int)] {
+        var counts: [String: Int] = [:]
+        for nexts in lists.values {
+            for (i, word) in nexts.enumerated() {
+                counts[word.lowercased(), default: 0] += nexts.count - i
+            }
+        }
+        return counts.map { ($0.key, $0.value) }
+    }
+
     /// Load from tab-separated frequency text:
     /// unigram lines are `word\tcount`; bigram lines are
     /// `word1 word2\tcount`. Used at runtime with the bundled data files.

@@ -59,7 +59,7 @@ struct PaywallView: View {
                 Divider().padding(.leading, 56)
                 FeatureRow(icon: "brain.head.profile", color: .purple,
                            title: "Smart next-word prediction",
-                           subtitle: "Trained on millions of real sentences in 10 languages")
+                           subtitle: "Trained on millions of real sentences in 5 languages")
                 Divider().padding(.leading, 56)
                 FeatureRow(icon: "wifi.slash", color: .green,
                            title: "Fully offline",
