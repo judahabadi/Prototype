@@ -1,8 +1,6 @@
 name: Screen sizes (screenshots)
 
 on:
-  push:
-    branches: [claude/project-thread-l53ubh]
   workflow_dispatch:
 
 jobs:
