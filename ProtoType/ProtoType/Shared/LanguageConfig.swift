@@ -36,6 +36,18 @@ enum Language: String, CaseIterable, Identifiable, Codable {
         self == .arabic
     }
 
+    /// Languages you can type in ("I speak"). The free KeyboardKit layout is
+    /// QWERTY only, so non-Latin scripts stay translation targets for now.
+    var isTypingLanguage: Bool {
+        [.english, .spanish, .french, .german, .portuguese].contains(self)
+    }
+
+    /// The stored native language, falling back to English if it isn't a typing language.
+    static func native(from raw: String?) -> Language {
+        let lang = Language(rawValue: raw ?? "") ?? .english
+        return lang.isTypingLanguage ? lang : .english
+    }
+
     var displayName: String {
         switch self {
         case .arabic: return "Arabic"

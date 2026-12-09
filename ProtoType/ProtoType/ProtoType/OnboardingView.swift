@@ -146,7 +146,7 @@ private struct WelcomeScreen: View {
 
             VStack(spacing: 14) {
                 FeatureRow(icon: "text.bubble", color: .accentColor, text: "See translations as you type")
-                FeatureRow(icon: "brain.head.profile", color: .purple, text: "Next-word prediction in 10 languages")
+                FeatureRow(icon: "brain.head.profile", color: .purple, text: "Next-word prediction in 5 languages")
                 FeatureRow(icon: "wifi.slash", color: .green, text: "Works offline with Apple Translation")
             }
             .padding(.horizontal, 32)
@@ -229,7 +229,8 @@ private struct LanguageScreen: View {
             switch side {
             case .native:
                 LanguagePickerSheet(title: "I speak", selection: $state.nativeLanguage,
-                                    other: appState.targetLanguage)
+                                    other: appState.targetLanguage,
+                                    languages: Language.allCases.filter(\.isTypingLanguage))
             case .target:
                 LanguagePickerSheet(title: "I'm learning", selection: $state.targetLanguage,
                                     other: appState.nativeLanguage)

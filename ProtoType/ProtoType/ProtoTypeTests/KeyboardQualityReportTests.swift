@@ -109,15 +109,25 @@ final class KeyboardQualityReportTests: XCTestCase {
         for _ in 0..<500 { _ = nw.nextWords(after: "the", limit: 3) }
         log("next-word lookup: \(String(format: "%.3f", Date().timeIntervalSince(t) / 500 * 1000))ms")
 
-        // Other languages' bundled n-grams (bundled but not loaded by the keyboard)
+        // Other typing languages (same loading path as NextWordEngine.forLanguage)
         log("")
-        log("-- Other bundled n-gram files (not loaded by keyboard today) --")
-        for lang in Language.allCases where lang != .english {
-            if let d = try? Data(contentsOf: resource("ngrams_\(lang.isoCode).json")),
-               let l = try? JSONDecoder().decode([String: [String]].self, from: d) {
-                let sample = l.keys.sorted().prefix(1).first ?? ""
-                log("\(lang.displayName): \(l.count) heads, e.g. '\(sample)' -> \(l[sample]?.prefix(3).joined(separator: ", ") ?? "")")
-            }
+        log("-- Predictions in other typing languages --")
+        let probes: [Language: (heads: [String], partials: [String])] = [
+            .spanish: (["yo", "muy", "buenos", "me"], ["gra", "buen", "tra"]),
+            .french: (["je", "merci", "bonne", "il"], ["merc", "tra", "bonj"]),
+            .german: (["ich", "guten", "danke", "wie"], ["sch", "dan", "mor"]),
+            .portuguese: (["eu", "muito", "bom", "obrigado"], ["obr", "tra", "amanh"])
+        ]
+        for lang in Language.allCases where lang.isTypingLanguage && lang != .english {
+            guard let d = try? Data(contentsOf: resource("ngrams_\(lang.isoCode).json")),
+                  let l = try? JSONDecoder().decode([String: [String]].self, from: d),
+                  let probe = probes[lang] else { continue }
+            let e = NextWordEngine()
+            e.load(bigramLists: l, unigrams: NextWordEngine.estimatedUnigrams(from: l))
+            let next = probe.heads.map { "\($0) -> \(e.nextWords(after: $0, limit: 3).joined(separator: "/"))" }
+            let comp = probe.partials.map { "\($0)… -> \(e.completions(for: $0, limit: 3).joined(separator: "/"))" }
+            log("\(lang.displayName): \(next.joined(separator: "; "))")
+            log("  completions: \(comp.joined(separator: "; "))")
         }
 
         // 3. Translation availability (simulator can't run Apple Translation)

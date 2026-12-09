@@ -7,6 +7,7 @@ struct LanguagePickerSheet: View {
     let title: String
     @Binding var selection: Language
     let other: Language
+    var languages: [Language] = Language.allCases
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -24,7 +25,7 @@ struct LanguagePickerSheet: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(Array(Language.allCases.enumerated()), id: \.element) { index, lang in
+                    ForEach(Array(languages.enumerated()), id: \.element) { index, lang in
                         let inUse = lang == other
                         Button {
                             selection = lang
@@ -51,7 +52,7 @@ struct LanguagePickerSheet: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
                             .overlay(alignment: .bottom) {
-                                if index < Language.allCases.count - 1 {
+                                if index < languages.count - 1 {
                                     Rectangle()
                                         .fill(Color(.separator))
                                         .frame(height: 0.5)

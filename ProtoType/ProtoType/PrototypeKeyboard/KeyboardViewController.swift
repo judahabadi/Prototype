@@ -12,7 +12,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
 
     var kbState: KeyboardState!
     private var nextWordEngine = NextWordEngine()
-    private var didLoadNextWord = false
+    private var loadedNextWordLanguage: Language?
 
     override func viewDidLoad() {
         // Initialize state before super, since super may trigger view setup.
@@ -53,13 +53,16 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         state.feedbackContext.settings.isAudioFeedbackEnabled = defaults.bool(forKey: AppGroup.clicksKey)
     }
 
-    /// Load the bundled English next-word set (once). Translation no longer
-    /// depends on bundled data — it comes from Apple's on-device model.
+    /// Load the next-word set for the user's typing language (reloads only when
+    /// it changes). Translation doesn't depend on bundled data — it comes from
+    /// Apple's on-device model.
     private func loadEngines() {
-        if !didLoadNextWord, let english = NextWordEngine.english() {
-            nextWordEngine = english
-            didLoadNextWord = true
-        }
+        let language = kbState.nativeLanguage
+        guard loadedNextWordLanguage != language,
+              let engine = NextWordEngine.forLanguage(language) ?? NextWordEngine.english()
+        else { return }
+        nextWordEngine = engine
+        loadedNextWordLanguage = language
     }
 
     /// Install our autocomplete service. KeyboardKit calls it on
@@ -82,7 +85,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
     /// The language pair the user selected in the app (stored in the App Group).
     private func storedLanguages() -> (native: Language, target: Language) {
         let defaults = AppGroup.defaults
-        let native = Language(rawValue: defaults.string(forKey: AppGroup.nativeKey) ?? "") ?? .english
+        let native = Language.native(from: defaults.string(forKey: AppGroup.nativeKey))
         var target = Language(rawValue: defaults.string(forKey: AppGroup.targetKey) ?? "") ?? .spanish
         if target == native { target = (native == .english) ? .spanish : .english }
         return (native, target)
