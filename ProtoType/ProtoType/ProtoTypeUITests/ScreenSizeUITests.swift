@@ -6,6 +6,8 @@ final class ScreenSizeUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = true
+        XCUIDevice.shared.orientation = .portrait
+        sleep(1)
     }
 
     @MainActor func testPortrait() { captureAll(prefix: "portrait", extraArgs: []) }
@@ -57,7 +59,7 @@ final class ScreenSizeUITests: XCTestCase {
             sleep(1)
         }
 
-        app.tabBars.buttons["Try It"].firstMatch.tap()
+        app.buttons["Try It"].firstMatch.tap()
         sleep(1)
         snap(app, prefix, "8-try-it")
         app.terminate()
