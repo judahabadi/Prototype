@@ -1,0 +1,79 @@
+name: Screen sizes (screenshots)
+
+on:
+  push:
+    branches: [claude/project-thread-l53ubh]
+  workflow_dispatch:
+
+jobs:
+  shots:
+    name: ${{ matrix.device }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [small-iphone, max-iphone, ipad-13]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Create simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list -j | python3 -c "
+          import json,sys,re,subprocess
+          d=json.load(sys.stdin)
+          rts=[r for r in d['runtimes'] if r.get('isAvailable') and r['identifier'].find('iOS')>=0]
+          rts.sort(key=lambda r:[int(x) for x in r['version'].split('.')])
+          rt=rts[-1]
+          types={t['name']:t['identifier'] for t in rt.get('supportedDeviceTypes',[])}
+          print('Runtime', rt['name'], file=sys.stderr)
+          print('Types', sorted(types), file=sys.stderr)
+          want='${{ matrix.device }}'
+          def pick(prefs, pat):
+              for p in prefs:
+                  if p in types: return p
+              c=sorted([n for n in types if re.search(pat,n)])
+              return c[-1]
+          if want=='small-iphone':
+              name=pick(['iPhone SE (3rd generation)','iPhone SE (2nd generation)','iPhone 16e','iPhone 17'], r'iPhone')
+          elif want=='max-iphone':
+              name=pick(['iPhone 17 Pro Max','iPhone 16 Pro Max'], r'iPhone.*Pro Max')
+          else:
+              name=pick(['iPad Pro 13-inch (M5)','iPad Pro 13-inch (M4)'], r'iPad Pro 13')
+          print('Picked', name, file=sys.stderr)
+          out=subprocess.check_output(['xcrun','simctl','create',name,types[name],rt['identifier']]).decode().strip()
+          print(out)
+          ")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run screenshot tests
+        continue-on-error: true
+        run: |
+          xcodebuild test \
+            -project ProtoType/ProtoType/ProtoType.xcodeproj \
+            -scheme ProtoType \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:ProtoTypeUITests/ScreenSizeUITests \
+            -resultBundlePath Shots.xcresult \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            | xcpretty && exit ${PIPESTATUS[0]}
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          xcrun xcresulttool export attachments --path Shots.xcresult --output-path shots \
+            || echo "attachment export failed"
+          ls -R shots || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.device }}
+          path: shots
