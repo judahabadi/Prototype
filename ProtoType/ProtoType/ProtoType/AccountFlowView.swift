@@ -23,6 +23,7 @@ struct AccountFlowView: View {
     // MARK: - Create account / Sign in landing
 
     private func landing(creating: Bool) -> some View {
+        FitScroll {
         VStack(spacing: 0) {
             Spacer()
 
@@ -30,11 +31,11 @@ struct AccountFlowView: View {
                 BrandWordmark(markSize: 40, fontSize: 40)
                 Spacer().frame(height: 22)
                 Text(creating ? "Create your account" : "Welcome back")
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                 Text(creating
                      ? "Save your languages and sync them across your devices with iCloud."
                      : "Sign in to restore your languages on this device.")
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
@@ -47,7 +48,7 @@ struct AccountFlowView: View {
                 signInWithAppleButton
 
                 Button("Continue without an account", action: onComplete)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .frame(maxWidth: .infinity, minHeight: 44)
 
                 legalText
@@ -60,13 +61,14 @@ struct AccountFlowView: View {
                     }
                     .fontWeight(.semibold)
                 }
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .padding(.top, 8)
             }
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 32)
+        }
         .overlay(alignment: .topLeading) {
             backButton { onBack() }
         }
@@ -86,7 +88,7 @@ struct AccountFlowView: View {
 
     private var legalText: some View {
         Text("By continuing you agree to ProtoType's [Terms](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) and [Privacy Policy](prototype-privacy:).")
-            .font(.system(size: 11.5))
+            .font(.caption2)
             .foregroundStyle(.tertiary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 24)

@@ -93,7 +93,7 @@ private struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(disabled ? Color(.tertiarySystemFill) : Color.accentColor)
                 .foregroundStyle(disabled ? Color(.tertiaryLabel) : Color.white)
@@ -111,7 +111,7 @@ private struct SecondaryButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Color(.tertiarySystemFill))
                 .clipShape(RoundedRectangle(cornerRadius: 13))
@@ -125,6 +125,7 @@ private struct WelcomeScreen: View {
     let onContinue: () -> Void
 
     var body: some View {
+        FitScroll {
         VStack(spacing: 0) {
             Spacer()
 
@@ -132,10 +133,10 @@ private struct WelcomeScreen: View {
                 BrandWordmark()
                 Spacer().frame(height: 28)
                 Text("Learn while you type.")
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
                 Text("ProtoType shows a live translation of every word you type — in any app.")
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
@@ -156,6 +157,7 @@ private struct WelcomeScreen: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 44)
         }
+        }
     }
 }
 
@@ -171,7 +173,7 @@ private struct FeatureRow: View {
                 .foregroundStyle(color)
                 .frame(width: 32)
             Text(text)
-                .font(.system(size: 15))
+                .font(.subheadline)
             Spacer()
         }
     }
@@ -193,12 +195,13 @@ private struct LanguageScreen: View {
         @Bindable var state = appState
         let samePair = appState.nativeLanguage == appState.targetLanguage
 
+        FitScroll {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Your languages")
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                 Text("The keyboard translates from your native language to the one you're learning.")
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -211,7 +214,7 @@ private struct LanguageScreen: View {
                 PickerRow(title: "I'm learning", language: appState.targetLanguage) { pickerSide = .target }
                 if samePair {
                     Text("Pick two different languages to continue.")
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(.orange)
                 } else {
                     LanguagePackStatusView(from: appState.nativeLanguage, to: appState.targetLanguage)
@@ -224,6 +227,7 @@ private struct LanguageScreen: View {
             PrimaryButton(title: "Continue", disabled: samePair, action: onContinue)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 44)
+        }
         }
         .sheet(item: $pickerSide) { side in
             switch side {
@@ -246,7 +250,7 @@ private struct PickerRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.system(size: 14))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
 
             Button(action: action) {
@@ -254,7 +258,7 @@ private struct PickerRow: View {
                     Text(language.flag)
                         .font(.system(size: 22))
                     Text(language.displayName)
-                        .font(.system(size: 17))
+                        .font(.body)
                         .foregroundStyle(.primary)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
@@ -278,12 +282,13 @@ private struct SetupScreen: View {
     @State private var pollTimer: Timer?
 
     var body: some View {
+        FitScroll {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Enable the keyboard")
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                 Text("Follow these steps in iPhone Settings to activate ProtoType.")
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -306,9 +311,9 @@ private struct SetupScreen: View {
                     .foregroundStyle(.green)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Why Full Access?")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                     Text("It lets the keyboard read the languages and settings you pick in this app, and run Apple's on-device translation. Nothing you type ever leaves your iPhone.")
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -342,6 +347,7 @@ private struct SetupScreen: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 44)
         }
+        }
         .onAppear {
             appState.refreshKeyboardStatus()
             pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
@@ -362,13 +368,13 @@ private struct SetupStep: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Text("\(number)")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 26, height: 26)
                 .background(Color.accentColor, in: Circle())
 
             Text(text)
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
 
@@ -389,14 +395,15 @@ private struct DoneOverlay: View {
     let onOpen: () -> Void
 
     var body: some View {
+        FitScroll {
         VStack(spacing: 18) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(.green)
             Text("You're all set")
-                .font(.system(size: 24, weight: .bold))
+                .font(.title2.weight(.bold))
             Text("Switch to ProtoType with the 🌐 key and start typing.")
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             PrimaryButton(title: "Open ProtoType", action: onOpen)
@@ -404,6 +411,7 @@ private struct DoneOverlay: View {
                 .padding(.top, 8)
         }
         .padding(40)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
     }

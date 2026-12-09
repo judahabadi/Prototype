@@ -13,10 +13,10 @@ struct LanguagePickerSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Text(title)
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.title3.weight(.bold))
                 Spacer()
                 Button("Done") { dismiss() }
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.headline)
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
@@ -34,12 +34,12 @@ struct LanguagePickerSheet: View {
                                 Text(lang.flag)
                                     .font(.system(size: 28))
                                 Text(lang.displayName)
-                                    .font(.system(size: 17))
+                                    .font(.body)
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 if inUse {
                                     Text("in use")
-                                        .font(.system(size: 13))
+                                        .font(.footnote)
                                         .foregroundStyle(.secondary)
                                 }
                                 if lang == selection {

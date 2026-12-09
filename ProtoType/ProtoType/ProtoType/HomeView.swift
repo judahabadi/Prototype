@@ -79,14 +79,14 @@ private struct HomeTab: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(manager.trialLength.map { "Start your \($0) free trial" } ?? "Unlock ProtoType Premium")
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.subheadline.weight(.medium))
                             Text("Translation and predictions in your keyboard")
-                                .font(.system(size: 13))
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button(manager.trialLength == nil ? "Subscribe" : "Try free") { showPaywall = true }
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 15)
                             .padding(.vertical, 7)
@@ -134,11 +134,11 @@ private struct HomeTab: View {
             Section("Account") {
                 if account.isSignedIn {
                     Label("Signed in with Apple", systemImage: "person.crop.circle.badge.checkmark")
-                        .font(.system(size: 16))
+                        .font(.callout)
                     Button("Sign Out") { account.signOut() }
-                        .font(.system(size: 16))
+                        .font(.callout)
                     Button("Delete Account", role: .destructive) { showDeleteAccount = true }
-                        .font(.system(size: 16))
+                        .font(.callout)
                 } else {
                     SignInWithAppleButton(.signIn) { request in
                         request.requestedScopes = []
@@ -162,9 +162,9 @@ private struct HomeTab: View {
                         IconTile(icon: "crown.fill", tint: Color.accentColor)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("ProtoType Premium")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.callout.weight(.medium))
                             Text("Active")
-                                .font(.system(size: 13))
+                                .font(.footnote)
                                 .foregroundStyle(.green)
                         }
                     }
@@ -175,7 +175,7 @@ private struct HomeTab: View {
                     } label: {
                         HStack {
                             Text("Manage Subscription")
-                                .font(.system(size: 16))
+                                .font(.callout)
                                 .foregroundStyle(Color.accentColor)
                             Spacer()
                             Image(systemName: "chevron.right")
@@ -191,10 +191,10 @@ private struct HomeTab: View {
                             IconTile(icon: "crown.fill", tint: Color.accentColor)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Upgrade to Premium")
-                                    .font(.system(size: 16))
+                                    .font(.callout)
                                     .foregroundStyle(.primary)
                                 Text(upgradeSubtitle)
-                                    .font(.system(size: 13))
+                                    .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -212,6 +212,9 @@ private struct HomeTab: View {
                 }
             }
         }
+        .frame(maxWidth: 700)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground))
         .sheet(isPresented: $showPaywall) {
             PaywallView()
         }
@@ -280,11 +283,11 @@ private struct LanguageCell: View {
                 Text(language.flag)
                     .font(.system(size: 46))
                 Text(language.displayName)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .padding(.top, 9)
                 Text(role)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.accentColor)
                     .padding(.top, 3)
             }
@@ -323,9 +326,9 @@ private struct ToggleRow: View {
             IconTile(icon: icon, tint: tint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16))
+                    .font(.callout)
                 Text(subtitle)
-                    .font(.system(size: 12.5))
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -349,9 +352,9 @@ private struct SetupCard: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keyboard not enabled")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                     Text("Tap to see setup steps")
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
@@ -384,7 +387,7 @@ private struct SetupCard: View {
                     }
                 } label: {
                     Label("Open Settings", systemImage: "gearshape")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Color.accentColor)
@@ -405,13 +408,13 @@ private struct SetupStepRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Text("\(number)")
-                .font(.system(size: 12, weight: .bold))
+                .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
                 .background(.orange, in: Circle())
 
             Text(text)
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer()

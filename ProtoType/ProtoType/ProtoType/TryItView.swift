@@ -12,7 +12,7 @@ struct TryItView: View {
                     .font(.system(size: 19))
                     .foregroundStyle(Color.accentColor)
                 Text("Switch to ProtoType with the 🌐 key, then type below")
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .padding(14)
@@ -27,14 +27,14 @@ struct TryItView: View {
                 if text.isEmpty {
                     Text("Enter text")
                         .foregroundStyle(.tertiary)
-                        .font(.system(size: 17))
+                        .font(.body)
                         .padding(.horizontal, 16)
                         .padding(.top, 18)
                         .allowsHitTesting(false)
                 }
 
                 TextEditor(text: $text)
-                    .font(.system(size: 17))
+                    .font(.body)
                     .textInputAutocapitalization(.sentences)
                     .padding(.horizontal, 12)
                     .padding(.top, 10)

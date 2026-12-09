@@ -11,6 +11,7 @@ struct PaywallView: View {
     @State private var showPrivacyPolicy = false
 
     var body: some View {
+        FitScroll(maxWidth: .infinity) {
         VStack(spacing: 0) {
             // Hero
             VStack(spacing: 16) {
@@ -23,10 +24,10 @@ struct PaywallView: View {
 
                 VStack(spacing: 8) {
                     Text("ProtoType Premium")
-                        .font(.system(size: 26, weight: .bold))
+                        .font(.title.weight(.bold))
 
                     Text("Translate as you type — in every app, in every language.")
-                        .font(.system(size: 15))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
@@ -84,7 +85,7 @@ struct PaywallView: View {
                                 .tint(.white)
                         } else {
                             Text(ctaTitle)
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(.headline)
                         }
                     }
                     .foregroundStyle(.white)
@@ -97,11 +98,11 @@ struct PaywallView: View {
                 Button("Restore Purchase") {
                     Task { await manager.restore() }
                 }
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
 
                 Text("Cancel anytime in Settings → Apple ID → Subscriptions.")
-                    .font(.system(size: 11.5))
+                    .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
@@ -110,11 +111,12 @@ struct PaywallView: View {
                     Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                     Button("Privacy Policy") { showPrivacyPolicy = true }
                 }
-                .font(.system(size: 11.5))
+                .font(.caption2)
                 .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
+        }
         }
         .background(Color(.systemGroupedBackground))
         .presentationDetents([.fraction(0.93)])
@@ -167,9 +169,9 @@ private struct FeatureRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                 Text(subtitle)
-                    .font(.system(size: 13.5))
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
