@@ -8,7 +8,8 @@ import Foundation
 ///
 /// Lookup is "stupid backoff": try the bigram for the last word; if none, fall
 /// back to the most frequent unigrams. Only the top-K next words per head word
-/// are kept, to bound memory in the keyboard extension.
+/// are kept, to bound memory in the keyboard extension. Profanity is dropped at
+/// load time (`ProfanityFilter`), so it's never suggested.
 final class NextWordEngine {
 
     private var unigrams: [(word: String, count: Int)] = []   // sorted desc by count
@@ -26,10 +27,11 @@ final class NextWordEngine {
     func load(unigrams: [(String, Int)], bigrams: [(String, String, Int)]) {
         self.unigrams = unigrams
             .map { (word: $0.0.lowercased(), count: $0.1) }
+            .filter { !ProfanityFilter.isBlocked($0.word) }
             .sorted { $0.count > $1.count }
 
         var grouped: [String: [(word: String, count: Int)]] = [:]
-        for (head, next, count) in bigrams {
+        for (head, next, count) in bigrams where !ProfanityFilter.isBlocked(next) {
             grouped[head.lowercased(), default: []].append((next.lowercased(), count))
         }
         self.bigrams = [:]
@@ -45,9 +47,11 @@ final class NextWordEngine {
     func load(bigramLists: [String: [String]], unigrams: [(String, Int)]) {
         self.unigrams = unigrams
             .map { (word: $0.0.lowercased(), count: $0.1) }
+            .filter { !ProfanityFilter.isBlocked($0.word) }
             .sorted { $0.count > $1.count }
         self.bigrams = [:]
-        for (head, nexts) in bigramLists {
+        for (head, allNexts) in bigramLists {
+            let nexts = allNexts.filter { !ProfanityFilter.isBlocked($0) }
             let scored = nexts.enumerated().map {
                 (word: $0.element.lowercased(), count: nexts.count - $0.offset)
             }
