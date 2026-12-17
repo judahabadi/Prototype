@@ -71,7 +71,8 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         services.autocompleteService = SuggestionService(
             locale: Locale(identifier: kbState.nativeLanguage.isoCode),
             nextWord: nextWordEngine,
-            language: { [weak self] in self?.kbState.nativeLanguage ?? .english }
+            language: { [weak self] in self?.kbState.nativeLanguage ?? .english },
+            showsTranslations: { [weak self] in self?.kbState.hasPremium ?? false }
         )
     }
 

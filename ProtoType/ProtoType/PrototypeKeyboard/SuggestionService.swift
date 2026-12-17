@@ -22,15 +22,20 @@ final class SuggestionService: AutocompleteService {
     private let phraseCaps = PhraseCapEngine()
     private let dontCorrect = DontCorrectList()
     private let language: () -> Language
+    /// Premium only: after a space, slot 0 keeps the word just typed so its
+    /// translation stays visible. Free users get a plain prediction there.
+    private let showsTranslations: () -> Bool
 
     init(
         locale: Locale,
         nextWord: NextWordEngine,
-        language: @escaping () -> Language
+        language: @escaping () -> Language,
+        showsTranslations: @escaping () -> Bool
     ) {
         self.locale = locale
         self.nextWord = nextWord
         self.language = language
+        self.showsTranslations = showsTranslations
     }
 
     func autocomplete(_ text: String) async throws -> Autocomplete.Result {
@@ -46,17 +51,19 @@ final class SuggestionService: AutocompleteService {
 
     // MARK: - Suggestion building
 
-    /// Just hit space: keep the word just committed in slot 0 (so its translation
-    /// stays visible), then fill slots 1–2 with next-word predictions.
+    /// Just hit space: for Premium, keep the word just committed in slot 0 (so
+    /// its translation stays visible); fill the rest with next-word predictions,
+    /// cased for the sentence ("I", capital at a sentence start).
     private func afterSpaceSuggestions(in text: String) -> [Autocomplete.Suggestion] {
-        let prev = previousWord(in: text)
+        let prev = SuggestionText.previousWord(in: text)
+        let sentenceStart = SuggestionText.isSentenceStart(text)
         var out: [Autocomplete.Suggestion] = []
-        if !prev.isEmpty {
+        if !prev.isEmpty, showsTranslations() {
             out.append(Autocomplete.Suggestion(text: prev, type: .unknown))
         }
-        for word in nextWord.nextWords(after: prev, limit: 3) where out.count < 3 {
+        for word in nextWord.nextWords(after: SuggestionText.lookupKey(prev), limit: 4) where out.count < 3 {
             guard word.lowercased() != prev.lowercased() else { continue }
-            out.append(regular(word))
+            out.append(regular(SuggestionText.cased(word, sentenceStart: sentenceStart, caps: phraseCaps)))
         }
         return Array(out.prefix(3))
     }
@@ -95,7 +102,7 @@ final class SuggestionService: AutocompleteService {
         for completion in nextWord.completions(for: word, limit: 3) where out.count < 3 {
             let lower = completion.lowercased()
             guard lower != word.lowercased(), !corrections.contains(where: { $0.lowercased() == lower }) else { continue }
-            out.append(regular(completion))
+            out.append(regular(SuggestionText.cased(completion, typed: word, caps: phraseCaps)))
         }
         return Array(out.prefix(3))
     }
@@ -113,13 +120,6 @@ final class SuggestionService: AutocompleteService {
             if ch.isLetter { chars.append(ch) } else { break }
         }
         return String(chars.reversed())
-    }
-
-    /// The last completed word before the cursor (for next-word prediction).
-    private func previousWord(in text: String) -> String {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let separators = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
-        return trimmed.components(separatedBy: separators).filter { !$0.isEmpty }.last ?? ""
     }
 
     // MARK: - Word management (KeyboardKit AutocompleteService requirements)
