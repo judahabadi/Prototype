@@ -103,7 +103,17 @@ final class SubscriptionManager {
         }
         isSubscribed = subscribed
         // The keyboard reads this to unlock translation and predictions.
-        AppGroup.defaults.set(hasPremium, forKey: AppGroup.premiumKey)
+        // TestFlight builds also unlock it, so translation can be tested before
+        // the subscription exists. The app's paywall is unchanged.
+        let isTestFlight = await Self.isTestFlightBuild()
+        AppGroup.defaults.set(hasPremium || isTestFlight, forKey: AppGroup.premiumKey)
+    }
+
+    /// True for TestFlight installs (Apple's sandbox environment), false for
+    /// App Store installs. Note: App Review builds also run in the sandbox.
+    private static func isTestFlightBuild() async -> Bool {
+        guard let transaction = try? await AppTransaction.shared else { return false }
+        return transaction.unsafePayloadValue.environment == .sandbox
     }
 
     private func listenForTransactions() async {
