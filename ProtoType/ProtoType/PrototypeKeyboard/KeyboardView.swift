@@ -12,6 +12,9 @@ struct ProtoTypeKeyboardView: View {
     @Bindable var state: KeyboardState
     let services: Keyboard.Services
     @ObservedObject var autocompleteContext: AutocompleteContext
+    /// Text before the cursor, so the download hint only shows in an empty field
+    /// (it never hides suggestions mid-typing).
+    var textBeforeCursor: () -> String = { "" }
 
     /// Live Apple-Translation glosses for the bar (shared so the controller can
     /// evict the cache on a memory warning). Accessed lazily so the singleton is
@@ -32,8 +35,19 @@ struct ProtoTypeKeyboardView: View {
         autocompleteContext.suggestions.prefix(3).map {
             BarSuggestion(text: $0.text,
                           subtitle: state.hasPremium ? translator.translation(for: $0.text) : nil,
-                          isAutocorrect: $0.isAutocorrect)
+                          isAutocorrect: $0.isAutocorrect,
+                          glossPending: state.hasPremium && translator.isPending($0.text))
         }
+    }
+
+    /// Premium, the pack isn't on the device, and the field is empty: tell the
+    /// user how to get translations instead of failing silently.
+    private var downloadHint: String? {
+        guard state.hasPremium,
+              translator.packStatus == .notDownloaded,
+              textBeforeCursor().isEmpty
+        else { return nil }
+        return "Open ProtoType to download \(state.targetLanguage.displayName)"
     }
 
     var body: some View {
@@ -47,7 +61,8 @@ struct ProtoTypeKeyboardView: View {
                 ChipToolbar(
                     suggestions: barSuggestions,
                     pick: { apply($0, translation: false) },
-                    pickTranslation: { apply($0, translation: true) }
+                    pickTranslation: { apply($0, translation: true) },
+                    hint: downloadHint
                 )
                 // Force the bar's height. A custom toolbar is sized by its content
                 // (so it rendered short, sitting on the keys); .autocompleteToolbarStyle
@@ -84,6 +99,7 @@ struct ProtoTypeKeyboardView: View {
         }
         .onAppear {
             translator.configure(from: state.nativeLanguage, to: state.targetLanguage)
+            translator.refreshPackStatus()
         }
     }
 

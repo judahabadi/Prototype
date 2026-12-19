@@ -27,6 +27,14 @@ final class AppleTranslator {
     /// Drives the view's `.translationTask`; set by `configure` on a pair change.
     var configuration: TranslationSession.Configuration?
 
+    /// Whether Apple's on-device pack for the current pair is ready. The bar uses
+    /// it to show a "…" placeholder while a gloss loads (only when installed) or a
+    /// "download in the app" hint (when the pack isn't on the device yet).
+    enum PackStatus { case unknown, installed, notDownloaded, unsupported }
+    private(set) var packStatus: PackStatus = .unknown
+    private var source: Locale.Language?
+    private var target: Locale.Language?
+
     /// Word (lowercased) → translation. Reading this in a view body is what makes
     /// the bar re-render when an async result arrives.
     private var cache: [String: String] = [:]
@@ -46,10 +54,34 @@ final class AppleTranslator {
         continuation?.finish()
         continuation = nil
         cache.removeAll()
-        configuration = TranslationSession.Configuration(
-            source: Locale.Language(identifier: from.appleTranslationLocale),
-            target: Locale.Language(identifier: to.appleTranslationLocale)
-        )
+        let source = Locale.Language(identifier: from.appleTranslationLocale)
+        let target = Locale.Language(identifier: to.appleTranslationLocale)
+        self.source = source
+        self.target = target
+        packStatus = .unknown
+        configuration = TranslationSession.Configuration(source: source, target: target)
+        refreshPackStatus()
+    }
+
+    /// Re-check whether the pack is downloaded (the user may have downloaded it in
+    /// the app since the keyboard last appeared).
+    func refreshPackStatus() {
+        guard let source, let target else { return }
+        Task {
+            let status = await LanguageAvailability().status(from: source, to: target)
+            guard source == self.source, target == self.target else { return }
+            switch status {
+            case .installed: packStatus = .installed
+            case .supported: packStatus = .notDownloaded
+            case .unsupported: packStatus = .unsupported
+            @unknown default: packStatus = .unknown
+            }
+        }
+    }
+
+    /// True while a gloss for this word is on its way (pack ready, not cached yet).
+    func isPending(_ word: String) -> Bool {
+        packStatus == .installed && !word.isEmpty && cache[word.lowercased()] == nil
     }
 
     /// Run the translation loop for a live session. Stays alive (via the stream)
