@@ -25,26 +25,27 @@ struct PaywallView: View {
                 VStack(spacing: 8) {
                     Text("ProtoType Premium")
                         .font(.title.weight(.bold))
+                        .foregroundStyle(.white)
 
                     Text("Translate as you type — in every app, in every language.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.bottom, 30)
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(BrandColor.hero)
             .overlay(alignment: .topTrailing) {
                 Button {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white)
                         .frame(width: 30, height: 30)
-                        .background(Color(.tertiarySystemFill), in: Circle())
+                        .glassEffect(.regular.interactive(), in: .circle)
                 }
                 .accessibilityLabel("Close")
                 .padding(.top, 14)
@@ -88,11 +89,10 @@ struct PaywallView: View {
                                 .font(.headline)
                         }
                     }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Color.accentColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .frame(maxWidth: .infinity, minHeight: 36)
                 }
+                .buttonStyle(.glassProminent)
+                .tint(BrandColor.navy)
                 .disabled(manager.isLoading || manager.displayPrice == nil)
 
                 Button("Restore Purchase") {

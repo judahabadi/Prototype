@@ -41,7 +41,7 @@ struct OnboardingView: View {
                 .transition(.opacity)
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .background(BrandColor.pageWash.ignoresSafeArea())
         .animation(.easeOut(duration: 0.3), value: done)
     }
 
@@ -94,11 +94,10 @@ private struct PrimaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(disabled ? Color(.tertiarySystemFill) : Color.accentColor)
-                .foregroundStyle(disabled ? Color(.tertiaryLabel) : Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .frame(maxWidth: .infinity, minHeight: 36)
         }
+        .buttonStyle(.glassProminent)
+        .tint(BrandColor.navy)
         .disabled(disabled)
     }
 }
@@ -112,10 +111,9 @@ private struct SecondaryButton: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Color(.tertiarySystemFill))
-                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .frame(maxWidth: .infinity, minHeight: 36)
         }
+        .buttonStyle(.glass)
     }
 }
 
@@ -143,6 +141,10 @@ private struct WelcomeScreen: View {
             }
             .padding(.horizontal, 40)
 
+            TypingDemo()
+                .padding(.horizontal, 24)
+                .padding(.top, 24)
+
             Spacer()
 
             VStack(spacing: 14) {
@@ -157,6 +159,72 @@ private struct WelcomeScreen: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 44)
         }
+        }
+    }
+}
+
+/// Looping mini-demo: a sentence types itself and the suggestion bar shows each
+/// word with its translation in green parens — the product in two seconds.
+/// Shows the finished sentence, still, when Reduce Motion is on.
+private struct TypingDemo: View {
+    private static let words: [(word: String, gloss: String)] = [
+        ("Hello", "Hola"), ("my", "mi"), ("friend", "amigo")
+    ]
+    private static let sentence = words.map(\.word).joined(separator: " ")
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var typed = 0   // characters of `sentence` shown
+
+    /// The word currently being typed (or the last one, once done).
+    private var current: (word: String, gloss: String) {
+        let shown = Self.sentence.prefix(typed)
+        let index = max(0, shown.split(separator: " ", omittingEmptySubsequences: false).count - 1)
+        return Self.words[min(index, Self.words.count - 1)]
+    }
+
+    private var glossText: Text {
+        let open = Text("(").foregroundStyle(BrandColor.green)
+        let gloss = Text(current.gloss).foregroundStyle(.primary)
+        let close = Text(")").foregroundStyle(BrandColor.green)
+        return Text("\(open)\(gloss)\(close)")
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 1) {
+                Text(Self.sentence.prefix(typed))
+                Rectangle().fill(Color.accentColor).frame(width: 2, height: 20)
+                Spacer(minLength: 0)
+            }
+            .font(.body)
+            .padding(.horizontal, 16)
+            .frame(height: 48)
+
+            Divider()
+
+            HStack(spacing: 4) {
+                Text(current.word).foregroundStyle(.primary)
+                glossText
+            }
+            .font(.system(size: 16, weight: .medium))
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .contentTransition(.opacity)
+            .animation(.easeOut(duration: 0.2), value: current.word)
+        }
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Example: typing Hello my friend shows Hola, mi, amigo")
+        .task { await loop() }
+    }
+
+    private func loop() async {
+        if reduceMotion { typed = Self.sentence.count; return }
+        while !Task.isCancelled {
+            for i in 0...Self.sentence.count {
+                typed = i
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+            try? await Task.sleep(for: .seconds(1.6))
         }
     }
 }

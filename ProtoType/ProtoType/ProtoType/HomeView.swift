@@ -75,26 +75,24 @@ private struct HomeTab: View {
                     HStack(spacing: 12) {
                         Image(systemName: "crown.fill")
                             .font(.system(size: 22))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(BrandColor.green)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(manager.trialLength.map { "Start your \($0) free trial" } ?? "Unlock ProtoType Premium")
-                                .font(.subheadline.weight(.medium))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
                             Text("Translation and predictions in your keyboard")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.white.opacity(0.8))
                         }
                         Spacer()
                         Button(manager.trialLength == nil ? "Subscribe" : "Try free") { showPaywall = true }
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 15)
-                            .padding(.vertical, 7)
-                            .background(Color.accentColor)
-                            .clipShape(Capsule())
-                            .buttonStyle(.plain)
+                            .buttonStyle(.glass)
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, 6)
+                    .listRowBackground(BrandColor.hero)
                 }
             }
 
@@ -104,6 +102,7 @@ private struct HomeTab: View {
                     onPickNative: { pickerSide = .native },
                     onPickTarget: { pickerSide = .target }
                 )
+                .listRowBackground(BrandColor.hero)
                 LanguagePackStatusView(from: appState.nativeLanguage, to: appState.targetLanguage)
                     .padding(.vertical, 2)
             } header: {
@@ -212,9 +211,10 @@ private struct HomeTab: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
         .frame(maxWidth: 700)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .background(BrandColor.pageWash.ignoresSafeArea())
         .sheet(isPresented: $showPaywall) {
             PaywallView()
         }
@@ -248,10 +248,11 @@ private struct LanguagePairCard: View {
 
             Button(action: swap) {
                 Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 24))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 44, height: 44)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
                     .rotationEffect(.degrees(swapAngle))
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
             .buttonStyle(.plain)
             .disabled(!appState.canSwap)
@@ -287,11 +288,11 @@ private struct LanguageCell: View {
                     .font(.system(size: 46))
                 Text(language.displayName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.white)
                     .padding(.top, 9)
                 Text(role)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(BrandColor.green)
                     .padding(.top, 3)
             }
             .frame(maxWidth: .infinity)
@@ -391,12 +392,10 @@ private struct SetupCard: View {
                 } label: {
                     Label("Open Settings", systemImage: "gearshape")
                         .font(.callout.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Color.accentColor)
-                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                        .frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glassProminent)
+                .tint(BrandColor.navy)
                 .padding(.top, 16)
             }
         }
