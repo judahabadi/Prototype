@@ -37,6 +37,10 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         // class of bug as isToolbarEnabled above. Drives sentence-start caps.
         state.keyboardContext.settings.isAutocapitalizationEnabled = true
 
+        // Caps lock (double-tap shift), like Apple's keyboard. Also a persisted
+        // setting, so force it on for the same reason.
+        state.keyboardContext.settings.isCapsLockShortcutEnabled = true
+
         applyFeedbackSettings()
         loadEngines()
         installAutocompleteService()
