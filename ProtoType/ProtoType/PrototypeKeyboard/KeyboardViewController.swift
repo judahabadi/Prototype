@@ -105,8 +105,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             locale: Locale(identifier: kbState.nativeLanguage.isoCode),
             nextWord: nextWordEngine,
             language: { [weak self] in self?.kbState.nativeLanguage ?? .english },
-            showsTranslations: { [weak self] in self?.kbState.hasPremium ?? false },
-            lastSwipe: { [weak self] in self?.swipeTyper.lastSwipe }
+            showsTranslations: { [weak self] in self?.kbState.hasPremium ?? false }
         )
         // KeyboardKit's standard handler + "hold shift and type" capitals.
         // Created after the service so it picks up the current one.

@@ -4,9 +4,10 @@ import UIKit
 import KeyboardKit
 
 /// Swipe typing on top of KeyboardKit's keys. A drag that starts on a letter
-/// and leaves its key quickly is a swipe: we draw the trail, and on lift we
-/// insert the best word (with a space before it when needed). The next-best
-/// words show in the bar so a wrong guess is one tap to fix.
+/// and leaves its key quickly is a swipe: we draw the trail, and on lift the
+/// best word goes in exactly as if its bar suggestion were tapped (word +
+/// space), so the bar then shows next-word predictions and translations, the
+/// same as after typing a word.
 ///
 /// Taps, long-press accents and the space bar are left to KeyboardKit: a touch
 /// that stays put (or is held before moving) is never a swipe.
@@ -16,9 +17,6 @@ final class SwipeTyper {
 
     /// The trail being drawn (view coordinates). Empty when not swiping.
     private(set) var trail: [CGPoint] = []
-
-    /// The last swiped word and its runner-ups, for the suggestion bar.
-    @ObservationIgnored private(set) var lastSwipe: (word: String, alternatives: [String])?
 
     /// Swiping only works on the iPhone letter keyboard. Off elsewhere (numbers,
     /// emoji, iPad) so the drag watcher never gets in the way, e.g. of emoji scrolling.
@@ -100,20 +98,19 @@ final class SwipeTyper {
         }
         guard isSwiping, let decoder else { return }
         points.append(value.location)
-        let words = decoder.candidates(for: points, layout: layout, limit: 4)
-        guard !words.isEmpty else { return }
+        guard let word = decoder.candidates(for: points, layout: layout, limit: 1).first else { return }
         let startKey = startLetter()
         let before = contextAtStart
         let caps = caseAtStart
         // Run after KeyboardKit has handled the lift on the key the swipe started on.
         DispatchQueue.main.async { [weak self] in
-            self?.commit(words, startKey: startKey, contextAtStart: before, caps: caps)
+            self?.commit(word, startKey: startKey, contextAtStart: before, caps: caps)
         }
     }
 
     // MARK: - Inserting
 
-    private func commit(_ words: [String], startKey: Character?, contextAtStart: String, caps: Keyboard.KeyboardCase) {
+    private func commit(_ word: String, startKey: Character?, contextAtStart: String, caps: Keyboard.KeyboardCase) {
         guard let controller else { return }
         let proxy = controller.textDocumentProxy
         var before = proxy.documentContextBeforeInput ?? ""
@@ -127,13 +124,22 @@ final class SwipeTyper {
             before.removeLast()
         }
 
-        let cased = words.map { Self.apply(caps, to: $0) }
-        let needsSpace = before.last.map { !$0.isWhitespace && ($0.isLetter || $0.isNumber || ".,!?;:".contains($0)) } ?? false
-        lastSwipe = (cased[0], Array(cased.dropFirst()))
-        controller.services.actionHandler.handle(.character((needsSpace ? " " : "") + cased[0]))
+        // Swiped right after a typed word or punctuation: space first, like
+        // typing one (this also autocorrects that word, as typing would).
+        let handler = controller.services.actionHandler
+        let context = controller.state.keyboardContext
+        var caps = caps
+        if let last = before.last, !last.isWhitespace,
+           last.isLetter || last.isNumber || ".,!?;:".contains(last) {
+            handler.handle(.character(" "))
+            // A space after "." starts a sentence: use the case KeyboardKit sets now.
+            if caps != .capsLocked { caps = context.keyboardCase }
+        }
+        // Same path as tapping a bar word: inserts the word plus a space.
+        handler.handle(Autocomplete.Suggestion(text: Self.apply(caps, to: word)))
         // KeyboardKit only drops shift after its own key taps.
         if caps != .capsLocked {
-            controller.state.keyboardContext.keyboardCase = .lowercased
+            context.keyboardCase = .lowercased
         }
     }
 

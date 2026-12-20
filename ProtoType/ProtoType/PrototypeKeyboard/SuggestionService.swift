@@ -25,21 +25,17 @@ final class SuggestionService: AutocompleteService {
     /// Premium only: after a space, slot 0 keeps the word just typed so its
     /// translation stays visible. Free users get a plain prediction there.
     private let showsTranslations: () -> Bool
-    /// The last swiped word and its runner-ups (swipe typing).
-    private let lastSwipe: () -> (word: String, alternatives: [String])?
 
     init(
         locale: Locale,
         nextWord: NextWordEngine,
         language: @escaping () -> Language,
-        showsTranslations: @escaping () -> Bool,
-        lastSwipe: @escaping () -> (word: String, alternatives: [String])? = { nil }
+        showsTranslations: @escaping () -> Bool
     ) {
         self.locale = locale
         self.nextWord = nextWord
         self.language = language
         self.showsTranslations = showsTranslations
-        self.lastSwipe = lastSwipe
     }
 
     /// Serializes `build` calls so the spell checker is never used by two
@@ -52,25 +48,16 @@ final class SuggestionService: AutocompleteService {
         // key taps are never blocked while typing.
         let lang = self.language()
         let premium = self.showsTranslations()
-        let swipe = self.lastSwipe()
-        return await build(text, language: lang, premium: premium, swipe: swipe)
+        return await build(text, language: lang, premium: premium)
     }
 
     @concurrent
-    private func build(
-        _ text: String, language: Language, premium: Bool,
-        swipe: (word: String, alternatives: [String])?
-    ) async -> Autocomplete.Result {
+    private func build(_ text: String, language: Language, premium: Bool) async -> Autocomplete.Result {
         lock.withLock {
             let current = trailingWord(in: text)
-            let suggestions: [Autocomplete.Suggestion]
-            if current.isEmpty {
-                suggestions = afterSpaceSuggestions(in: text, premium: premium)
-            } else if let swipe, swipe.word == current {
-                suggestions = swipeSuggestions(word: current, alternatives: swipe.alternatives)
-            } else {
-                suggestions = midWordSuggestions(for: current, language: language)
-            }
+            let suggestions = current.isEmpty
+                ? afterSpaceSuggestions(in: text, premium: premium)
+                : midWordSuggestions(for: current, language: language)
             return Autocomplete.Result(inputText: text, suggestions: suggestions)
         }
     }
@@ -91,13 +78,6 @@ final class SuggestionService: AutocompleteService {
             guard word.lowercased() != prev.lowercased() else { continue }
             out.append(regular(SuggestionText.cased(word, sentenceStart: sentenceStart, caps: phraseCaps)))
         }
-        return Array(out.prefix(3))
-    }
-
-    /// Just swiped a word: keep it, offer the runner-ups. Nothing is marked
-    /// autocorrect, so space never swaps the swiped word for something else.
-    private func swipeSuggestions(word: String, alternatives: [String]) -> [Autocomplete.Suggestion] {
-        let out = [Autocomplete.Suggestion(text: word, type: .unknown)] + alternatives.map(regular)
         return Array(out.prefix(3))
     }
 
