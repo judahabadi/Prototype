@@ -6,8 +6,9 @@ import KeyboardKit
 /// autocorrect; we only plug in a custom autocomplete service (our word
 /// suggestions) so the bar shows our suggestions. Translation glosses come from
 /// Apple's Translation framework via `AppleTranslator`, wired up in the SwiftUI
-/// view. There is no custom action handler — that's what kept breaking
-/// capitalization.
+/// view. The action handler is KeyboardKit's standard one, subclassed only to
+/// add hold-shift capitals (a fully custom handler is what kept breaking
+/// capitalization).
 final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudioFeedback {
 
     var kbState: KeyboardState!
@@ -36,6 +37,10 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         // earlier build wrote it false it stays false, so force it on — same
         // class of bug as isToolbarEnabled above. Drives sentence-start caps.
         state.keyboardContext.settings.isAutocapitalizationEnabled = true
+
+        // Caps lock (double-tap shift), like Apple's keyboard. Also a persisted
+        // setting, so force it on for the same reason.
+        state.keyboardContext.settings.isCapsLockShortcutEnabled = true
 
         applyFeedbackSettings()
         loadEngines()
@@ -74,6 +79,9 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             language: { [weak self] in self?.kbState.nativeLanguage ?? .english },
             showsTranslations: { [weak self] in self?.kbState.hasPremium ?? false }
         )
+        // KeyboardKit's standard handler + "hold shift and type" capitals.
+        // Created after the service so it picks up the current one.
+        services.actionHandler = ShiftHoldActionHandler(controller: self)
     }
 
     /// Reload engines + locale for the current language pair.
