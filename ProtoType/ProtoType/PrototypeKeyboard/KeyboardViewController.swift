@@ -45,6 +45,9 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         applyFeedbackSettings()
         loadEngines()
         installAutocompleteService()
+
+        // Track where fingers land so autocorrect can use the real tap position.
+        view.addGestureRecognizer(TouchWatcher())
     }
 
     /// Haptics (default on) and key clicks (default off) are user settings in

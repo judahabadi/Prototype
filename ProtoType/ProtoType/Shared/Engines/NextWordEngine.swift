@@ -14,6 +14,7 @@ final class NextWordEngine {
 
     private var unigrams: [(word: String, count: Int)] = []   // sorted desc by count
     private var bigrams: [String: [(word: String, count: Int)]] = [:]  // head -> top-K nexts
+    private var counts: [String: Int] = [:]   // word -> count, for autocorrect ranking
     private let topKPerHead: Int
 
     init(topKPerHead: Int = 8) {
@@ -29,6 +30,7 @@ final class NextWordEngine {
             .map { (word: $0.0.lowercased(), count: $0.1) }
             .filter { !ProfanityFilter.isBlocked($0.word) }
             .sorted { $0.count > $1.count }
+        self.counts = Dictionary(self.unigrams.map { ($0.word, $0.count) }, uniquingKeysWith: max)
 
         var grouped: [String: [(word: String, count: Int)]] = [:]
         for (head, next, count) in bigrams where !ProfanityFilter.isBlocked(next) {
@@ -49,6 +51,7 @@ final class NextWordEngine {
             .map { (word: $0.0.lowercased(), count: $0.1) }
             .filter { !ProfanityFilter.isBlocked($0.word) }
             .sorted { $0.count > $1.count }
+        self.counts = Dictionary(self.unigrams.map { ($0.word, $0.count) }, uniquingKeysWith: max)
         self.bigrams = [:]
         for (head, allNexts) in bigramLists {
             let nexts = allNexts.filter { !ProfanityFilter.isBlocked($0) }
@@ -130,6 +133,12 @@ final class NextWordEngine {
 
     // MARK: - Query
 
+    /// How common a word is (0 if not in the word list). Used by autocorrect to
+    /// prefer common words among equally close fixes.
+    func frequency(of word: String) -> Int {
+        counts[word.lowercased()] ?? 0
+    }
+
     /// Next-word suggestions after `lastWord` (the word just committed). Falls
     /// back to the most frequent unigrams when the bigram has no entry.
     func nextWords(after lastWord: String, limit: Int = 3) -> [String] {
@@ -138,6 +147,12 @@ final class NextWordEngine {
             return Array(list.prefix(limit).map { $0.word })
         }
         return Array(unigrams.prefix(limit).map { $0.word })
+    }
+
+    /// Words that commonly follow `lastWord`, with no fallback (empty when the
+    /// word has no bigram data). Used by autocorrect as context.
+    func followers(of lastWord: String, limit: Int = 8) -> [String] {
+        Array((bigrams[lastWord.lowercased()] ?? []).prefix(limit).map { $0.word })
     }
 
     /// Completions for the partial word currently being typed (prefix match,

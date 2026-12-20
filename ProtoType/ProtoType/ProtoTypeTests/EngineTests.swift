@@ -41,6 +41,14 @@ struct NextWordEngineTests {
         e.load(bigramLists: ["i": ["want", "am", "will"]], unigrams: [("the", 100)])
         #expect(e.nextWords(after: "i", limit: 2) == ["want", "am"])
     }
+
+    @Test func frequencyAndFollowers() {
+        let e = engine()
+        #expect(e.frequency(of: "Hello") == 300)
+        #expect(e.frequency(of: "zzz") == 0)
+        #expect(e.followers(of: "i") == ["want", "am", "will"])
+        #expect(e.followers(of: "zzz").isEmpty)
+    }
 }
 
 struct AutocorrectEngineTests {
@@ -74,6 +82,95 @@ struct AutocorrectEngineTests {
 
     @Test func swapCostsLessThanAdjacentSubstitution() {
         #expect(AutocorrectEngine().weightedDistance("teh", "the") == AutocorrectEngine.transpositionCost)
+    }
+}
+
+/// Apple-style ranking: word frequency, previous word, real tap position, and
+/// only auto-replacing when the best guess clearly wins.
+struct AutocorrectRankingTests {
+
+    private let e = AutocorrectEngine()
+
+    // "tine": "tune" and "tone" are equally close (u and o both touch i).
+    @Test func tieIsKeptWithoutHints() {
+        let fix = e.ranked(["tune", "tone"], typed: "tine", hints: .init())
+        #expect(fix.candidates.first == "tune")
+        #expect(fix.isConfident == false)
+    }
+
+    @Test func commonWordWinsAmongEquallyCloseFixes() {
+        let freq = ["tune": 10, "tone": 10_000]
+        let fix = e.ranked(["tune", "tone"], typed: "tine", hints: .init(frequency: { freq[$0] ?? 0 }))
+        #expect(fix.candidates.first == "tone")
+    }
+
+    @Test func previousWordBreaksTheTie() {
+        let fix = e.ranked(["tune", "tone"], typed: "tine", hints: .init(likelyNext: ["tune"]))
+        #expect(fix.candidates.first == "tune")
+        #expect(fix.isConfident)
+    }
+
+    // Finger landed on the right edge of "i" -> it was meant to be "o".
+    @Test func tapPositionPicksTheSideTheFingerLeanedTo() {
+        let right = e.ranked(["tune", "tone"], typed: "tine", hints: .init(tapOffsets: [0, 0.4, 0, 0]))
+        #expect(right.candidates.first == "tone")
+        let left = e.ranked(["tone", "tune"], typed: "tine", hints: .init(tapOffsets: [0, -0.4, 0, 0]))
+        #expect(left.candidates.first == "tune")
+    }
+
+    @Test func tapOffsetsOfWrongLengthAreIgnored() {
+        #expect(e.weightedDistance("tine", "tone", tapOffsets: [0.4]) == e.weightedDistance("tine", "tone"))
+    }
+
+    @Test func singleGuessIsConfident() {
+        #expect(e.ranked(["want"], typed: "wsnt", hints: .init()).isConfident)
+    }
+
+    // iPhone rows are staggered: "a" sits between "q" and "w"; "z" under "s".
+    @Test func keyCentersFollowTheStaggeredRows() {
+        #expect(AutocorrectEngine.keyCenter("q")?.x == 0.5)
+        #expect(AutocorrectEngine.keyCenter("a")?.x == 1.0)
+        #expect(AutocorrectEngine.keyCenter("z")?.x == 2.0)
+        #expect(AutocorrectEngine.keyCenter("1") == nil)
+    }
+}
+
+struct TapTrailTests {
+
+    // Keyboard 400pt wide -> keys 40pt; "i" centre is 7.5 keys = 300pt.
+    @Test func offsetIsMeasuredFromTheKeyCentre() {
+        let t = TapTrail()
+        t.touchBegan(x: 320, keyboardWidth: 400)
+        t.pressed("i")
+        #expect(t.offsets(for: "i") == [0.5])
+    }
+
+    @Test func offsetIsClamped() {
+        let t = TapTrail()
+        t.touchBegan(x: 0, keyboardWidth: 400)
+        t.pressed("p")
+        #expect(t.offsets(for: "p") == [-0.6])
+    }
+
+    @Test func onlyMatchesTheWordAtTheEnd() {
+        let t = TapTrail()
+        for c in "hi there" { t.pressed(c) }
+        #expect(t.offsets(for: "there").count == 5)
+        #expect(t.offsets(for: "hi").isEmpty)
+    }
+
+    @Test func backspaceRemovesTheLastTap() {
+        let t = TapTrail()
+        for c in "helo" { t.pressed(c) }
+        t.backspace()
+        t.pressed("l")
+        #expect(t.offsets(for: "hell").count == 4)
+    }
+
+    @Test func pressWithoutTouchHasNoOffset() {
+        let t = TapTrail()
+        t.pressed("a")
+        #expect(t.offsets(for: "a") == [nil])
     }
 }
 
