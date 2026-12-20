@@ -58,16 +58,36 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         state.feedbackContext.settings.isAudioFeedbackEnabled = defaults.bool(forKey: AppGroup.clicksKey)
     }
 
+    /// The last loaded next-word set. Static so it outlives this controller:
+    /// iOS often makes a new controller each time the keyboard opens (e.g. after
+    /// switching apps) while the extension process stays alive, and re-parsing
+    /// ~1 MB of word data every time caused the open lag.
+    private static var cachedEngine: (language: Language, engine: NextWordEngine)?
+
     /// Load the next-word set for the user's typing language (reloads only when
-    /// it changes). Translation doesn't depend on bundled data — it comes from
-    /// Apple's on-device model.
+    /// it changes). Parsing runs off the main thread so the keys respond right
+    /// away; until it's ready the bar shows autocorrect + the typed word only.
+    /// Translation doesn't depend on bundled data — it comes from Apple's
+    /// on-device model.
     private func loadEngines() {
         let language = kbState.nativeLanguage
-        guard loadedNextWordLanguage != language,
-              let engine = NextWordEngine.forLanguage(language) ?? NextWordEngine.english()
-        else { return }
-        nextWordEngine = engine
+        guard loadedNextWordLanguage != language else { return }
         loadedNextWordLanguage = language
+        if let cached = Self.cachedEngine, cached.language == language {
+            nextWordEngine = cached.engine
+            return
+        }
+        nextWordEngine = NextWordEngine()
+        Task.detached(priority: .userInitiated) { [weak self] in
+            guard let engine = NextWordEngine.forLanguage(language) ?? NextWordEngine.english()
+            else { return }
+            await MainActor.run {
+                Self.cachedEngine = (language, engine)
+                guard let self, self.loadedNextWordLanguage == language else { return }
+                self.nextWordEngine = engine
+                self.installAutocompleteService()
+            }
+        }
     }
 
     /// Install our autocomplete service. KeyboardKit calls it on
