@@ -130,6 +130,10 @@ final class NextWordEngine {
 
     // MARK: - Query
 
+    /// Every known word with its frequency (profanity already removed). Used as
+    /// the swipe-typing dictionary.
+    var vocabulary: [(word: String, count: Int)] { unigrams }
+
     /// Next-word suggestions after `lastWord` (the word just committed). Falls
     /// back to the most frequent unigrams when the bigram has no entry.
     func nextWords(after lastWord: String, limit: Int = 3) -> [String] {

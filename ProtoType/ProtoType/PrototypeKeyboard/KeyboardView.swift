@@ -11,6 +11,7 @@ struct ProtoTypeKeyboardView: View {
 
     @Bindable var state: KeyboardState
     let services: Keyboard.Services
+    let swipeTyper: SwipeTyper
     @ObservedObject var autocompleteContext: AutocompleteContext
     /// Text before the cursor, so the download hint only shows in an empty field
     /// (it never hides suggestions mid-typing).
@@ -75,6 +76,22 @@ struct ProtoTypeKeyboardView: View {
                 .offset(y: -4)
                 .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
             }
+        )
+        // Swipe typing: watch drags alongside KeyboardKit's own key gestures
+        // (simultaneous, so taps and long-presses still go to the keys).
+        .overlay { SwipeTrailView(typer: swipeTyper) }
+        .background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { swipeTyper.viewSize = geo.size }
+                    .onChange(of: geo.size) { _, size in swipeTyper.viewSize = size }
+            }
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { swipeTyper.changed($0) }
+                .onEnded { swipeTyper.ended($0) },
+            including: swipeTyper.gestureMask
         )
         // Reserve the toolbar slot height so the bar matches Apple's height across
         // devices (KeyboardKit's default slot is taller). See ChipToolbar.barHeight.

@@ -14,6 +14,8 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
     var kbState: KeyboardState!
     private var nextWordEngine = NextWordEngine()
     private var loadedNextWordLanguage: Language?
+    /// Swipe typing (gesture, trail, inserting the word).
+    let swipeTyper = SwipeTyper()
 
     override func viewDidLoad() {
         // Initialize state before super, since super may trigger view setup.
@@ -42,6 +44,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         // setting, so force it on for the same reason.
         state.keyboardContext.settings.isCapsLockShortcutEnabled = true
 
+        swipeTyper.attach(to: self)
         applyFeedbackSettings()
         loadEngines()
         installAutocompleteService()
@@ -62,7 +65,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
     /// iOS often makes a new controller each time the keyboard opens (e.g. after
     /// switching apps) while the extension process stays alive, and re-parsing
     /// ~1 MB of word data every time caused the open lag.
-    private static var cachedEngine: (language: Language, engine: NextWordEngine)?
+    private static var cachedEngine: (language: Language, engine: NextWordEngine, swipe: SwipeDecoder)?
 
     /// Load the next-word set for the user's typing language (reloads only when
     /// it changes). Parsing runs off the main thread so the keys respond right
@@ -75,16 +78,21 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         loadedNextWordLanguage = language
         if let cached = Self.cachedEngine, cached.language == language {
             nextWordEngine = cached.engine
+            swipeTyper.decoder = cached.swipe
             return
         }
         nextWordEngine = NextWordEngine()
+        swipeTyper.decoder = nil
         Task.detached(priority: .userInitiated) { [weak self] in
             guard let engine = NextWordEngine.forLanguage(language) ?? NextWordEngine.english()
             else { return }
+            // Swipe typing uses the same word list as predictions.
+            let swipe = SwipeDecoder(words: engine.vocabulary)
             await MainActor.run {
-                Self.cachedEngine = (language, engine)
+                Self.cachedEngine = (language, engine, swipe)
                 guard let self, self.loadedNextWordLanguage == language else { return }
                 self.nextWordEngine = engine
+                self.swipeTyper.decoder = swipe
                 self.installAutocompleteService()
             }
         }
@@ -97,7 +105,8 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             locale: Locale(identifier: kbState.nativeLanguage.isoCode),
             nextWord: nextWordEngine,
             language: { [weak self] in self?.kbState.nativeLanguage ?? .english },
-            showsTranslations: { [weak self] in self?.kbState.hasPremium ?? false }
+            showsTranslations: { [weak self] in self?.kbState.hasPremium ?? false },
+            lastSwipe: { [weak self] in self?.swipeTyper.lastSwipe }
         )
         // KeyboardKit's standard handler + "hold shift and type" capitals.
         // Created after the service so it picks up the current one.
@@ -141,6 +150,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             ProtoTypeKeyboardView(
                 state: self.kbState,
                 services: controller.services,
+                swipeTyper: self.swipeTyper,
                 autocompleteContext: controller.state.autocompleteContext,
                 textBeforeCursor: { [weak self] in
                     self?.textDocumentProxy.documentContextBeforeInput ?? ""
