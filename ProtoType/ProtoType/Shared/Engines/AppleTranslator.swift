@@ -113,7 +113,8 @@ final class AppleTranslator {
     /// lowercase (the common case for mid-sentence typing).
     private static func matchingCase(_ gloss: String, to word: String) -> String {
         guard let first = word.first else { return gloss }
-        if word.contains(where: { $0.isLetter }), word == word.uppercased(), word != word.lowercased() {
+        // One letter ("I") is just a capital, not ALL CAPS: I → (Yo), not (YO).
+        if word.count > 1, word.contains(where: { $0.isLetter }), word == word.uppercased(), word != word.lowercased() {
             return gloss.uppercased()
         }
         if first.isUppercase {
