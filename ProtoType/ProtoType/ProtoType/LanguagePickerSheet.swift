@@ -51,6 +51,7 @@ struct LanguagePickerSheet: View {
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
+                            .contentShape(Rectangle())
                             .overlay(alignment: .bottom) {
                                 if index < languages.count - 1 {
                                     Rectangle()
@@ -60,6 +61,9 @@ struct LanguagePickerSheet: View {
                                 }
                             }
                         }
+                        // Plain style so names stay in the label color (not tinted
+                        // navy, which was unreadable in dark mode).
+                        .buttonStyle(.plain)
                         .disabled(inUse)
                         .opacity(inUse ? 0.35 : 1)
                     }
