@@ -40,10 +40,9 @@ struct ChipToolbar: View {
 
     /// Single source of truth for the bar height (the toolbar view is framed to
     /// this in the keyboard). Tuned on an iPhone 14 Pro (iOS 26) against Apple's
-    /// keyboard, keyboard top → first key row (@3x px): Apple 180; ours 239 at
-    /// 50pt, 128 at 30pt (KeyboardKit grows the slot ~1.85pt per bar pt).
-    /// 39pt ≈ 178px.
-    static let barHeight: CGFloat = 39
+    /// keyboard, keyboard top → first key row (@3x px): Apple 180; ours 128 at
+    /// 30pt and 155 at 39pt (1pt of bar = 1pt of slot). 47pt ≈ 179px.
+    static let barHeight: CGFloat = 47
 
     private static let font = UIFont.systemFont(ofSize: 16)
     private static let chipHorizontalPadding: CGFloat = 24   // 12pt each side
