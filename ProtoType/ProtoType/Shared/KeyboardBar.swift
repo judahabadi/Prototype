@@ -35,6 +35,9 @@ struct ChipToolbar: View {
     /// Spanish"), so a missing language pack isn't a silent failure.
     var hint: String? = nil
 
+    /// When the current press started, to tell a tap from a long-press.
+    @State private var pressStart: Date?
+
     /// Single source of truth for the bar height (the toolbar view is framed to
     /// this in the keyboard). Apple's QuickType bar measures ~49pt (@3x).
     static let barHeight: CGFloat = 50
@@ -69,7 +72,11 @@ struct ChipToolbar: View {
                             .frame(width: Self.separatorWidth, height: 18)
                     }
                     chip(item.suggestion, index: item.index)
-                        .frame(maxWidth: .infinity)   // equal segment, chip centered within
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)   // equal segment, chip centered within
+                        // The whole segment is the hit area (like Apple's bar), not
+                        // just the word, so a tap beside the word still counts.
+                        .contentShape(Rectangle())
+                        .gesture(press(index: item.index))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -98,10 +105,29 @@ struct ChipToolbar: View {
                 RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: .systemGray4))
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture { pick(index) }
-        .onLongPressGesture(minimumDuration: 0.3) { pickTranslation(index) }
     }
+
+    /// One gesture for tap and long-press, decided on finger-up by how long it was
+    /// held. Separate tap + long-press recognizers had to wait on each other and
+    /// sometimes dropped the first tap.
+    private func press(index: Int) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                if pressStart == nil { pressStart = Date() }
+            }
+            .onEnded { _ in
+                let held = Date().timeIntervalSince(pressStart ?? Date())
+                pressStart = nil
+                if held >= Self.longPressDuration {
+                    pickTranslation(index)
+                } else {
+                    pick(index)
+                }
+            }
+    }
+
+    /// Hold this long to insert the translation instead of the word.
+    static let longPressDuration: TimeInterval = 0.3
 
     // MARK: - Adaptive fitting
 
