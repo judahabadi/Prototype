@@ -106,6 +106,25 @@ enum AppGroup {
     static let clicksKey = "keyboardClicks"
     static let onboardingDismissedKey = "onboardingDismissed"
     static let premiumKey = "hasPremium"
+    /// Translation pairs ("en->es") the app has seen installed. The keyboard
+    /// trusts this because Apple's availability check inside the extension can
+    /// report "not downloaded" for a pack that's actually on the device.
+    static let installedPacksKey = "installedTranslationPacks"
+
+    static func packKey(from: Language, to: Language) -> String {
+        "\(from.appleTranslationLocale)->\(to.appleTranslationLocale)"
+    }
+
+    static func markPackInstalled(_ key: String) {
+        var keys = defaults.stringArray(forKey: installedPacksKey) ?? []
+        guard !keys.contains(key) else { return }
+        keys.append(key)
+        defaults.set(keys, forKey: installedPacksKey)
+    }
+
+    static func isPackInstalled(_ key: String) -> Bool {
+        defaults.stringArray(forKey: installedPacksKey)?.contains(key) ?? false
+    }
 
     static var defaults: UserDefaults {
         UserDefaults(suiteName: id) ?? .standard
