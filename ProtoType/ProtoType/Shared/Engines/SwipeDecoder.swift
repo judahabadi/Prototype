@@ -96,8 +96,9 @@ final class SwipeDecoder {
             case "ø": folded = "o"
             case "ł": folded = "l"
             default:
-                guard let base = String(ch).decomposedStringWithCanonicalMapping.first,
-                      base.isASCII, base.isLetter else { return nil }
+                // First scalar of the decomposed form: "é" → "e" + accent mark.
+                guard let base = String(ch).decomposedStringWithCanonicalMapping.unicodeScalars.first,
+                      base.isASCII, base.properties.isAlphabetic else { return nil }
                 folded = String(base)
             }
             for f in folded where out.last != f { out.append(f) }

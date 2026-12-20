@@ -15,11 +15,12 @@ struct SwipeDecoderTests {
     /// point by a fixed pseudo-random amount, so results are repeatable.
     func path(_ word: String, jitter: CGFloat = 0, seed: inout UInt64) -> [CGPoint] {
         let keys = SwipeDecoder.keys(for: word) ?? []
+        let kw = layout.keyWidth
         let corners: [CGPoint] = keys.compactMap { key in
             guard let c = layout.center(of: key) else { return nil }
             func noise() -> CGFloat {
                 seed = seed &* 6364136223846793005 &+ 1442695040888963407
-                return (CGFloat(seed >> 33) / CGFloat(UInt32.max) - 0.5) * 2 * jitter * layout.keyWidth
+                return (CGFloat(seed >> 33) / CGFloat(UInt32.max) - 0.5) * 2 * jitter * kw
             }
             return CGPoint(x: c.x + noise(), y: c.y + noise())
         }
