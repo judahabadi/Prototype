@@ -135,6 +135,34 @@ struct AutocorrectRankingTests {
     }
 }
 
+/// Real words that are almost certainly a one-key slip ("nit" -> "not").
+struct RealWordFixTests {
+
+    private let freq = ["nit": 5, "not": 160_747, "nut": 900, "bit": 5_000, "but": 133_433,
+                        "md": 25, "me": 270_051, "fir": 11, "for": 197_324, "fur": 300]
+    private var hints: AutocorrectEngine.Hints { .init(frequency: { freq[$0] ?? 0 }) }
+    private let e = AutocorrectEngine()
+
+    @Test func rareWordNextToACommonOneIsFixed() {
+        #expect(e.realWordFix(word: "nit", hints: hints) == "not")
+        #expect(e.realWordFix(word: "fir", hints: hints) == "for")
+    }
+
+    @Test func keepsTheCapital() {
+        #expect(e.realWordFix(word: "Nit", hints: hints) == "Not")
+    }
+
+    @Test func commonWordIsLeftAlone() {
+        #expect(e.realWordFix(word: "bit", hints: hints) == nil)
+    }
+
+    @Test func allCapsUnknownAndPersonalWordsAreLeftAlone() {
+        #expect(e.realWordFix(word: "MD", hints: hints) == nil)
+        #expect(e.realWordFix(word: "zzq", hints: hints) == nil)
+        #expect(e.realWordFix(word: "nit", lexicon: ["nit"], hints: hints) == nil)
+    }
+}
+
 struct TapTrailTests {
 
     // Keyboard 400pt wide -> keys 40pt; "i" centre is 7.5 keys = 300pt.

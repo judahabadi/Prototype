@@ -63,6 +63,41 @@ struct AutocorrectEngine {
         return ranked(guesses, typed: word, hints: hints, limit: limit)
     }
 
+    /// A real word that's probably a one-key slip ("nit" -> "not"): the typed
+    /// word is rare and a word one key over is far more common. The spell
+    /// checker never flags these because they're spelled correctly. Apple's
+    /// keyboard fixes them too. nil when there's no such fix.
+    func realWordFix(word: String, lexicon: Set<String> = [], hints: Hints) -> String? {
+        let lower = word.lowercased()
+        let count = hints.frequency(lower)
+        // Rare but known words only; skip ALL-CAPS (NY, MD) and personal words.
+        guard word.count >= 2, count > 0, count <= Self.rareWordMaxCount,
+              word != word.uppercased(), !lexicon.contains(lower) else { return nil }
+        let letters = Array(lower)
+        var candidates: [String] = []
+        for i in letters.indices {
+            guard let from = Self.keyCenter(letters[i]) else { continue }
+            for row in Self.qwertyRows {
+                for c in row where c != letters[i] {
+                    guard let to = Self.keyCenter(c) else { continue }
+                    let dr = Double(from.row - to.row), dx = from.x - to.x
+                    guard (dr * dr + dx * dx).squareRoot() <= 1.2 else { continue }   // neighbouring key
+                    var v = letters
+                    v[i] = c
+                    let variant = String(v)
+                    if hints.frequency(variant) >= count * Self.realWordRatio { candidates.append(variant) }
+                }
+            }
+        }
+        guard let best = ranked(candidates, typed: lower, hints: hints, limit: 1).candidates.first else { return nil }
+        return word.first?.isUppercase == true ? best.prefix(1).uppercased() + best.dropFirst() : best
+    }
+
+    /// Real-word fixes: the typed word must be used at most this often...
+    static let rareWordMaxCount = 100
+    /// ...and the fix at least this many times more often.
+    static let realWordRatio = 1000
+
     /// `UITextChecker` guesses for a word, or nil when the word is not flagged
     /// as misspelled (correctly spelled, or a known lexicon word).
     private func guesses(for word: String, language: Language, lexicon: Set<String>) -> [String]? {

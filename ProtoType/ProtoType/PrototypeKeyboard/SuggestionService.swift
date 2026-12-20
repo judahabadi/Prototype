@@ -118,6 +118,10 @@ final class SuggestionService: AutocompleteService {
             ), let top = fix.candidates.first {
                 corrections = fix.candidates
                 out.append(Autocomplete.Suggestion(text: top, type: fix.isConfident ? .autocorrect : .regular))
+            } else if let slip = autocorrect.realWordFix(word: word, lexicon: dontCorrect.words, hints: hints) {
+                // Spelled right but almost certainly a slip: nit -> not.
+                corrections = [slip]
+                out.append(Autocomplete.Suggestion(text: slip, type: .autocorrect))
             }
         }
 

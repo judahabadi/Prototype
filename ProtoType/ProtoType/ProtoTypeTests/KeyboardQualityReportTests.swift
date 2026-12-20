@@ -170,6 +170,11 @@ final class KeyboardQualityReportTests: XCTestCase {
             let fix = ac.correction(word: typo, language: .english, hints: .init(frequency: { nw.frequency(of: $0) }))
             if fix?.candidates.first == want { spellHits += 1 }
         }
+        let slips = ["nit", "fir", "tine", "yoi", "thr", "wad", "jot", "bur"]
+        let slipHints = AutocorrectEngine.Hints(frequency: { nw.frequency(of: $0) })
+        log("Real-word slips: " + slips.map { slip in
+            "\(slip)->\(ac.realWordFix(word: slip, hints: slipHints) ?? "-")"
+        }.joined(separator: ", "))
         log("Spelling set with new ranking (frequency, no context): \(spellHits)/\(typoSets[.english]?.count ?? 0)")
 
         // Other typing languages (same loading path as NextWordEngine.forLanguage)
