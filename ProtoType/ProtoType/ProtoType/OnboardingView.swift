@@ -178,7 +178,8 @@ private struct TypingDemo: View {
     /// The word currently being typed (or the last one, once done).
     private var current: (word: String, gloss: String) {
         let shown = Self.sentence.prefix(typed)
-        let index = max(0, shown.split(separator: " ", omittingEmptySubsequences: false).count - 1)
+        // After a space the bar keeps the word just typed, like the real keyboard.
+        let index = max(0, shown.split(separator: " ").count - 1)
         return Self.words[min(index, Self.words.count - 1)]
     }
 
