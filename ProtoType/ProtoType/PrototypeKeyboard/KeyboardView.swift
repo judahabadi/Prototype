@@ -72,6 +72,10 @@ struct ProtoTypeKeyboardView: View {
                 .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
             }
         )
+        // KeyboardKit leaves ~8pt more empty space under the bottom key row than
+        // Apple's keyboard (measured on an iPhone 14 Pro, iOS 26). Trim it so the
+        // whole keyboard matches Apple's height.
+        .padding(.bottom, -8)
         // Reserve the toolbar slot height so the bar matches Apple's height across
         // devices (KeyboardKit's default slot is taller). See ChipToolbar.barHeight.
         .autocompleteToolbarStyle(Autocomplete.ToolbarStyle(height: ChipToolbar.barHeight))
