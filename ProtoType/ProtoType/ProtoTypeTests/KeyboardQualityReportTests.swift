@@ -50,6 +50,30 @@ final class KeyboardQualityReportTests: XCTestCase {
                    ("хорошл", "хорошо"), ("почмеу", "почему"), ("завтар", "завтра"), ("теперт", "теперь")]
     ]
 
+    // Wrong-key typos: (typo, expected, previous word). Each swaps one letter
+    // for a neighbouring key.
+    private let fatFingerSet: [(String, String, String?)] = [
+        ("hwllo", "hello", nil), ("tge", "the", "in"), ("wsnt", "want", "i"), ("jow", "how", nil),
+        ("kove", "love", "i"), ("yoi", "you", "thank"), ("ehat", "what", nil), ("nrxt", "next", "see"),
+        ("thsnks", "thanks", nil), ("olay", "okay", nil), ("hime", "home", "go"), ("woek", "work", "at"),
+        ("frirnd", "friend", "my"), ("pwople", "people", nil), ("tomorroq", "tomorrow", "see"),
+        ("ahout", "about", nil), ("realky", "really", nil), ("gpod", "good", nil), ("nighr", "night", "good"),
+        ("woth", "with", nil), ("jusr", "just", nil), ("becauae", "because", nil), ("whrre", "where", nil),
+        ("cpme", "come", nil), ("lnow", "know", "i"), ("abd", "and", nil), ("mesn", "mean", "i"),
+        ("dinnet", "dinner", nil), ("wanr", "want", "i"), ("tume", "time", "what")
+    ]
+
+    /// Simulated tap offsets: on the wrong letter, the finger landed on the
+    /// edge of the key nearest the intended one.
+    private func tapOffsets(typo: String, want: String) -> [Double?] {
+        guard typo.count == want.count else { return [] }
+        return zip(typo, want).map { t, w in
+            guard t != w, let a = AutocorrectEngine.keyCenter(t), let b = AutocorrectEngine.keyCenter(w)
+            else { return 0 }
+            return b.x > a.x ? 0.35 : (b.x < a.x ? -0.35 : 0)
+        }
+    }
+
     @MainActor
     func testKeyboardQualityReport() async throws {
         log("== Keyboard quality report ==")
@@ -108,6 +132,50 @@ final class KeyboardQualityReportTests: XCTestCase {
         t = Date()
         for _ in 0..<500 { _ = nw.nextWords(after: "the", limit: 3) }
         log("next-word lookup: \(String(format: "%.3f", Date().timeIntervalSince(t) / 500 * 1000))ms")
+
+        // 2b. Wrong-key typos (finger hit a neighbouring key): old ranking vs
+        // the keyboard's ranking (word frequency + previous word + tap position).
+        log("")
+        log("-- Wrong-key typos (English): top fix == expected --")
+        var old = 0, ranked = 0, tapped = 0, auto = 0, wrongAuto = 0
+        var missLog: [String] = []
+        for (typo, want, prev) in fatFingerSet {
+            let oldTop = ac.suggestions(word: typo, language: .english, limit: 1).first
+            var hints = AutocorrectEngine.Hints(
+                frequency: { nw.frequency(of: $0) },
+                likelyNext: Set(prev.map { nw.followers(of: $0) } ?? [])
+            )
+            let noTaps = ac.correction(word: typo, language: .english, hints: hints)
+            hints.tapOffsets = tapOffsets(typo: typo, want: want)
+            let withTaps = ac.correction(word: typo, language: .english, hints: hints)
+            if oldTop == want { old += 1 }
+            if noTaps?.candidates.first == want { ranked += 1 }
+            if withTaps?.candidates.first == want { tapped += 1 }
+            if withTaps?.isConfident == true {
+                auto += 1
+                if withTaps?.candidates.first != want { wrongAuto += 1 }
+            }
+            if withTaps?.candidates.first != want {
+                missLog.append("\(prev ?? "-") \(typo)->\(withTaps?.candidates.first ?? "nil") (old \(oldTop ?? "nil"))")
+            }
+        }
+        let n = fatFingerSet.count
+        log("Old ranking (key distance only): \(old)/\(n)")
+        log("+ word frequency + previous word: \(ranked)/\(n)")
+        log("+ real tap position (simulated: finger landed toward the intended key): \(tapped)/\(n)")
+        log("Auto-replaced on space (confident): \(auto)/\(n), of which wrong: \(wrongAuto)")
+        log("Misses: \(missLog.joined(separator: ", "))")
+        var spellHits = 0
+        for (typo, want) in typoSets[.english] ?? [] {
+            let fix = ac.correction(word: typo, language: .english, hints: .init(frequency: { nw.frequency(of: $0) }))
+            if fix?.candidates.first == want { spellHits += 1 }
+        }
+        let slips = ["nit", "fir", "tine", "yoi", "thr", "wad", "jot", "bur"]
+        let slipHints = AutocorrectEngine.Hints(frequency: { nw.frequency(of: $0) })
+        log("Real-word slips: " + slips.map { slip in
+            "\(slip)->\(ac.realWordFix(word: slip, hints: slipHints) ?? "-")"
+        }.joined(separator: ", "))
+        log("Spelling set with new ranking (frequency, no context): \(spellHits)/\(typoSets[.english]?.count ?? 0)")
 
         // Other typing languages (same loading path as NextWordEngine.forLanguage)
         log("")

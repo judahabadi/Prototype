@@ -10,6 +10,7 @@ final class ShiftHoldActionHandler: KeyboardAction.StandardActionHandler {
     private var typedWhileShiftHeld = false
 
     override func handle(_ gesture: Keyboard.Gesture, on action: KeyboardAction) {
+        recordTap(gesture, on: action)
         if action.isShiftAction {
             switch gesture {
             case .press:
@@ -39,6 +40,17 @@ final class ShiftHoldActionHandler: KeyboardAction.StandardActionHandler {
             typedWhileShiftHeld = true
             // KeyboardKit drops back to lowercase after a capital; keep shift on.
             keyboardContext.keyboardCase = .uppercased
+        }
+    }
+
+    /// Remember where each key was tapped, for autocorrect (see `TapTrail`).
+    private func recordTap(_ gesture: Keyboard.Gesture, on action: KeyboardAction) {
+        guard gesture == .press else { return }
+        switch action {
+        case .character(let text): text.forEach { TapTrail.shared.pressed($0) }
+        case .space: TapTrail.shared.pressed(" ")
+        case .backspace: TapTrail.shared.backspace()
+        default: break
         }
     }
 }

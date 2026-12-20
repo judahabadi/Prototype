@@ -48,16 +48,17 @@ final class SuggestionService: AutocompleteService {
         // key taps are never blocked while typing.
         let lang = self.language()
         let premium = self.showsTranslations()
-        return await build(text, language: lang, premium: premium)
+        let taps = TapTrail.shared.offsets(for: trailingWord(in: text))
+        return await build(text, language: lang, premium: premium, taps: taps)
     }
 
     @concurrent
-    private func build(_ text: String, language: Language, premium: Bool) async -> Autocomplete.Result {
+    private func build(_ text: String, language: Language, premium: Bool, taps: [Double?]) async -> Autocomplete.Result {
         lock.withLock {
             let current = trailingWord(in: text)
             let suggestions = current.isEmpty
                 ? afterSpaceSuggestions(in: text, premium: premium)
-                : midWordSuggestions(for: current, language: language)
+                : midWordSuggestions(for: current, in: text, language: language, taps: taps)
             return Autocomplete.Result(inputText: text, suggestions: suggestions)
         }
     }
@@ -81,7 +82,8 @@ final class SuggestionService: AutocompleteService {
         return Array(out.prefix(3))
     }
 
-    private func midWordSuggestions(for word: String, language: Language) -> [Autocomplete.Suggestion] {
+    private func midWordSuggestions(for word: String, in text: String, language: Language,
+                                    taps: [Double?]) -> [Autocomplete.Suggestion] {
         var out: [Autocomplete.Suggestion] = []
         // Slot 0: the literal typed word ("keep my spelling").
         out.append(Autocomplete.Suggestion(text: word, type: .unknown))
@@ -102,12 +104,24 @@ final class SuggestionService: AutocompleteService {
             corrections.append(cased)
         } else if !dontCorrect.shouldSkip(word) {
             // Spell correction, unless the user has told us to leave this word
-            // alone (don't-correct list, App Group).
-            corrections = autocorrect.suggestions(
-                word: word, language: language, limit: 2, lexicon: dontCorrect.words
+            // alone (don't-correct list, App Group). Ranked by key distance
+            // (real tap position when known), word frequency and the previous
+            // word; only auto-replaced on space when clearly the best guess.
+            let previous = SuggestionText.previousWord(in: String(text.dropLast(word.count)))
+            let hints = AutocorrectEngine.Hints(
+                frequency: { [nextWord] in nextWord.frequency(of: $0) },
+                likelyNext: Set(nextWord.followers(of: SuggestionText.lookupKey(previous))),
+                tapOffsets: taps
             )
-            if let top = corrections.first {
-                out.append(Autocomplete.Suggestion(text: top, type: .autocorrect))
+            if let fix = autocorrect.correction(
+                word: word, language: language, limit: 2, lexicon: dontCorrect.words, hints: hints
+            ), let top = fix.candidates.first {
+                corrections = fix.candidates
+                out.append(Autocomplete.Suggestion(text: top, type: fix.isConfident ? .autocorrect : .regular))
+            } else if let slip = autocorrect.realWordFix(word: word, lexicon: dontCorrect.words, hints: hints) {
+                // Spelled right but almost certainly a slip: nit -> not.
+                corrections = [slip]
+                out.append(Autocomplete.Suggestion(text: slip, type: .autocorrect))
             }
         }
 
