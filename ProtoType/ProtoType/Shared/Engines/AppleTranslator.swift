@@ -48,7 +48,7 @@ final class AppleTranslator {
     /// session. On a real change it clears stale glosses and resets `configuration`
     /// so the view's `.translationTask` restarts.
     func configure(from: Language, to: Language) {
-        let key = "\(from.appleTranslationLocale)->\(to.appleTranslationLocale)"
+        let key = AppGroup.packKey(from: from, to: to)
         guard key != pairKey else { return }
         pairKey = key
         continuation?.finish()
@@ -67,9 +67,16 @@ final class AppleTranslator {
     /// the app since the keyboard last appeared).
     func refreshPackStatus() {
         guard let source, let target else { return }
+        // The app saw this pack installed: trust it (the extension's own check
+        // can wrongly say "not downloaded").
+        if AppGroup.isPackInstalled(pairKey) {
+            packStatus = .installed
+            return
+        }
         Task {
             let status = await LanguageAvailability().status(from: source, to: target)
-            guard source == self.source, target == self.target else { return }
+            guard source == self.source, target == self.target,
+                  packStatus != .installed else { return }
             switch status {
             case .installed: packStatus = .installed
             case .supported: packStatus = .notDownloaded
@@ -97,6 +104,11 @@ final class AppleTranslator {
             guard cache[key] == nil else { continue }
             if let response = try? await session.translate(word) {
                 cache[key] = response.targetText
+                // A word translated, so the pack is clearly on the device.
+                if packStatus != .installed {
+                    packStatus = .installed
+                    AppGroup.markPackInstalled(pairKey)
+                }
             }
         }
     }
@@ -113,7 +125,8 @@ final class AppleTranslator {
     /// lowercase (the common case for mid-sentence typing).
     private static func matchingCase(_ gloss: String, to word: String) -> String {
         guard let first = word.first else { return gloss }
-        if word.contains(where: { $0.isLetter }), word == word.uppercased(), word != word.lowercased() {
+        // One letter ("I") is just a capital, not ALL CAPS: I → (Yo), not (YO).
+        if word.count > 1, word.contains(where: { $0.isLetter }), word == word.uppercased(), word != word.lowercased() {
             return gloss.uppercased()
         }
         if first.isUppercase {

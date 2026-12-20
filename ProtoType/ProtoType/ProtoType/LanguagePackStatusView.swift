@@ -17,6 +17,16 @@ struct LanguagePackStatusView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
+            if manager.status == .failed {
+                // The user dismissed Apple's download sheet (or it failed):
+                // let them bring it back without re-picking the pair.
+                Button("Download") {
+                    Task { await manager.prepare(from: from, to: to) }
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
         }
         .task(id: [from, to]) {
             await manager.prepare(from: from, to: to)
@@ -48,7 +58,7 @@ struct LanguagePackStatusView: View {
         case .downloading: return "Downloading \(to.displayName) translation pack…"
         case .installed: return "\(to.displayName) translation ready — works on-device."
         case .unsupported: return "Apple Translation doesn’t support this pair yet."
-        case .failed: return "Couldn’t prepare the translation pack."
+        case .failed: return "\(to.displayName) translation pack isn’t downloaded yet."
         }
     }
 }

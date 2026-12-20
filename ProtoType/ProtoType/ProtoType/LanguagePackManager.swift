@@ -26,6 +26,7 @@ final class LanguagePackManager {
     /// Drives the host view's `.translationTask`; non-nil only while a download
     /// is needed.
     var configuration: TranslationSession.Configuration?
+    private var packKey = ""
 
     /// Check availability for the pair and, if needed, begin downloading.
     func prepare(from: Language, to: Language) async {
@@ -36,11 +37,13 @@ final class LanguagePackManager {
         }
         let source = Locale.Language(identifier: from.appleTranslationLocale)
         let target = Locale.Language(identifier: to.appleTranslationLocale)
+        packKey = AppGroup.packKey(from: from, to: to)
 
         status = .checking
         switch await LanguageAvailability().status(from: source, to: target) {
         case .installed:
             status = .installed
+            AppGroup.markPackInstalled(packKey)
             configuration = nil
         case .supported:
             status = .downloading
@@ -60,6 +63,7 @@ final class LanguagePackManager {
         do {
             try await session.prepareTranslation()
             status = .installed
+            AppGroup.markPackInstalled(packKey)
         } catch {
             status = .failed
         }
