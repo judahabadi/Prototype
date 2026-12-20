@@ -129,6 +129,32 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         }
     }
 
+    // MARK: - Dictation capitals
+
+    /// Text before the cursor just before a change the keyboard didn't make
+    /// (dictation, paste, cursor move).
+    private var contextBeforeChange = ""
+
+    override func textWillChange(_ textInput: UITextInput?) {
+        super.textWillChange(textInput)
+        contextBeforeChange = textDocumentProxy.documentContextBeforeInput ?? ""
+    }
+
+    /// iOS dictation lowercases the first word of a sentence when a custom
+    /// keyboard is active (an iOS bug in every custom keyboard). Put the capital
+    /// back, unless the field doesn't want auto-capitals (URLs, emails).
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        let proxy = textDocumentProxy
+        let after = proxy.documentContextBeforeInput ?? ""
+        defer { contextBeforeChange = proxy.documentContextBeforeInput ?? "" }
+        guard proxy.autocapitalizationType != UITextAutocapitalizationType.none,
+              let fix = DictationCaps.fix(before: contextBeforeChange, after: after)
+        else { return }
+        for _ in 0..<fix.deleteCount { proxy.deleteBackward() }
+        proxy.insertText(fix.insert)
+    }
+
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         AppleTranslator.shared.evict()
