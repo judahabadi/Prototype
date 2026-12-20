@@ -39,8 +39,11 @@ struct ChipToolbar: View {
     @State private var pressStart: Date?
 
     /// Single source of truth for the bar height (the toolbar view is framed to
-    /// this in the keyboard). Apple's QuickType bar measures ~49pt (@3x).
-    static let barHeight: CGFloat = 50
+    /// this in the keyboard). Measured on an iPhone 14 Pro (iOS 26) against
+    /// Apple's keyboard in the same app: at 50pt our keyboard top to first key
+    /// row was ~74pt vs Apple's ~53pt, because KeyboardKit adds its own inset
+    /// above the keys. 30pt lines the key rows up with Apple's.
+    static let barHeight: CGFloat = 30
 
     private static let font = UIFont.systemFont(ofSize: 16)
     private static let chipHorizontalPadding: CGFloat = 24   // 12pt each side
