@@ -38,15 +38,28 @@ final class SuggestionService: AutocompleteService {
         self.showsTranslations = showsTranslations
     }
 
+    /// Serializes `build` calls so the spell checker is never used by two
+    /// background calls at once.
+    private let lock = NSLock()
+
     func autocomplete(_ text: String) async throws -> Autocomplete.Result {
-        let current = trailingWord(in: text)
-        let suggestions: [Autocomplete.Suggestion]
-        if current.isEmpty {
-            suggestions = afterSpaceSuggestions(in: text)
-        } else {
-            suggestions = midWordSuggestions(for: current)
+        // Read the controller's state here, on the caller's (main) thread, then
+        // do the slow work (spell check, word-list scan) off the main thread so
+        // key taps are never blocked while typing.
+        let lang = self.language()
+        let premium = self.showsTranslations()
+        return await build(text, language: lang, premium: premium)
+    }
+
+    @concurrent
+    private func build(_ text: String, language: Language, premium: Bool) async -> Autocomplete.Result {
+        lock.withLock {
+            let current = trailingWord(in: text)
+            let suggestions = current.isEmpty
+                ? afterSpaceSuggestions(in: text, premium: premium)
+                : midWordSuggestions(for: current, language: language)
+            return Autocomplete.Result(inputText: text, suggestions: suggestions)
         }
-        return Autocomplete.Result(inputText: text, suggestions: suggestions)
     }
 
     // MARK: - Suggestion building
@@ -54,11 +67,11 @@ final class SuggestionService: AutocompleteService {
     /// Just hit space: for Premium, keep the word just committed in slot 0 (so
     /// its translation stays visible); fill the rest with next-word predictions,
     /// cased for the sentence ("I", capital at a sentence start).
-    private func afterSpaceSuggestions(in text: String) -> [Autocomplete.Suggestion] {
+    private func afterSpaceSuggestions(in text: String, premium: Bool) -> [Autocomplete.Suggestion] {
         let prev = SuggestionText.previousWord(in: text)
         let sentenceStart = SuggestionText.isSentenceStart(text)
         var out: [Autocomplete.Suggestion] = []
-        if !prev.isEmpty, showsTranslations() {
+        if !prev.isEmpty, premium {
             out.append(Autocomplete.Suggestion(text: prev, type: .unknown))
         }
         for word in nextWord.nextWords(after: SuggestionText.lookupKey(prev), limit: 4) where out.count < 3 {
@@ -68,7 +81,7 @@ final class SuggestionService: AutocompleteService {
         return Array(out.prefix(3))
     }
 
-    private func midWordSuggestions(for word: String) -> [Autocomplete.Suggestion] {
+    private func midWordSuggestions(for word: String, language: Language) -> [Autocomplete.Suggestion] {
         var out: [Autocomplete.Suggestion] = []
         // Slot 0: the literal typed word ("keep my spelling").
         out.append(Autocomplete.Suggestion(text: word, type: .unknown))
@@ -76,7 +89,7 @@ final class SuggestionService: AutocompleteService {
         // One fix per word, priority-ordered. `.autocorrect` = KeyboardKit
         // applies it on space; `.regular` = suggest-only (user must tap).
         var corrections: [String] = []
-        if let contraction = contractions.contraction(for: word, language: language()) {
+        if let contraction = contractions.contraction(for: word, language: language) {
             // wont -> won't. Context-sensitive forms (its/well/were) are valid
             // words too, so they're suggest-only until the n-gram disambiguates.
             let type: Autocomplete.SuggestionType =
@@ -91,7 +104,7 @@ final class SuggestionService: AutocompleteService {
             // Spell correction, unless the user has told us to leave this word
             // alone (don't-correct list, App Group).
             corrections = autocorrect.suggestions(
-                word: word, language: language(), limit: 2, lexicon: dontCorrect.words
+                word: word, language: language, limit: 2, lexicon: dontCorrect.words
             )
             if let top = corrections.first {
                 out.append(Autocomplete.Suggestion(text: top, type: .autocorrect))
