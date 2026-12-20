@@ -8,11 +8,15 @@ struct BarSuggestion: Identifiable {
     let text: String
     let subtitle: String?
     let isAutocorrect: Bool
+    /// The translation is still loading: show a faint "(…)" and reserve room for
+    /// it, so the bar doesn't jump when the gloss lands.
+    let glossPending: Bool
 
-    init(text: String, subtitle: String? = nil, isAutocorrect: Bool = false) {
+    init(text: String, subtitle: String? = nil, isAutocorrect: Bool = false, glossPending: Bool = false) {
         self.text = text
         self.subtitle = subtitle
         self.isAutocorrect = isAutocorrect
+        self.glossPending = glossPending
     }
 }
 
@@ -27,6 +31,9 @@ struct ChipToolbar: View {
     let suggestions: [BarSuggestion]
     var pick: (Int) -> Void = { _ in }
     var pickTranslation: (Int) -> Void = { _ in }
+    /// Shown instead of the chips when set (e.g. "Open ProtoType to download
+    /// Spanish"), so a missing language pack isn't a silent failure.
+    var hint: String? = nil
 
     /// Single source of truth for the bar height (the toolbar view is framed to
     /// this in the keyboard). Apple's QuickType bar measures ~49pt (@3x).
@@ -37,6 +44,21 @@ struct ChipToolbar: View {
     private static let separatorWidth: CGFloat = 0.5         // hairline between segments
 
     var body: some View {
+        if let hint {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.down.circle")
+                Text(hint).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .font(.system(size: 15))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            chips
+        }
+    }
+
+    private var chips: some View {
         GeometryReader { geo in
             let shown = fittingChips(in: geo.size.width)
             HStack(spacing: 0) {
@@ -61,6 +83,9 @@ struct ChipToolbar: View {
             if let sub = s.subtitle, !sub.isEmpty {
                 Text("(\(sub))")
                     .foregroundStyle(.primary)
+            } else if s.glossPending {
+                Text("(…)")
+                    .foregroundStyle(.tertiary)
             }
         }
         .font(.system(size: 16, weight: .regular))
@@ -82,6 +107,9 @@ struct ChipToolbar: View {
 
     private func label(_ s: BarSuggestion) -> String {
         if let sub = s.subtitle, !sub.isEmpty { return "\(s.text) (\(sub))" }
+        // Reserve roughly a gloss's worth of room (about as long as the word) so
+        // the chip count doesn't change when the translation arrives.
+        if s.glossPending { return "\(s.text) (\(s.text))" }
         return s.text
     }
 

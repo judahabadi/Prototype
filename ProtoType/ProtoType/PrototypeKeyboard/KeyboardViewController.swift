@@ -104,6 +104,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             reloadForLanguageChange()
         }
         kbState.hasPremium = AppGroup.defaults.bool(forKey: AppGroup.premiumKey)
+        AppleTranslator.shared.refreshPackStatus()
         applyFeedbackSettings()
     }
 
@@ -112,7 +113,10 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
             ProtoTypeKeyboardView(
                 state: self.kbState,
                 services: controller.services,
-                autocompleteContext: controller.state.autocompleteContext
+                autocompleteContext: controller.state.autocompleteContext,
+                textBeforeCursor: { [weak self] in
+                    self?.textDocumentProxy.documentContextBeforeInput ?? ""
+                }
             )
         }
     }

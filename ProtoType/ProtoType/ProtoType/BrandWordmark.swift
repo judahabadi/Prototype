@@ -26,6 +26,18 @@ enum BrandFont {
 enum BrandColor {
     static let navy = Color(red: 0x1E / 255, green: 0x3C / 255, blue: 0x78 / 255)
     static let green = Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)
+    /// Navy blended toward teal — the far end of the hero gradient.
+    static let teal = Color(red: 0x14 / 255, green: 0x6C / 255, blue: 0x86 / 255)
+
+    /// Hero gradient (language card, upgrade banner, paywall header).
+    static let hero = LinearGradient(colors: [navy, teal],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    /// Soft page wash: a faint navy tint at the top fading into the system background.
+    static let pageWash = LinearGradient(
+        colors: [navy.opacity(0.14), Color(.systemGroupedBackground)],
+        startPoint: .top, endPoint: .center
+    )
 }
 
 /// The P-mark + Proto(Type) logotype lockup — navy ink (white in dark mode),

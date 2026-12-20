@@ -3,6 +3,15 @@ import SwiftUI
 struct TryItView: View {
     @State private var text = ""
     @FocusState private var isFocused: Bool
+    /// Example the user picked to type (shown as the placeholder).
+    @State private var prompt: String?
+
+    private static let examples = [
+        "Hello, how are you?",
+        "Where is the train station?",
+        "I would like a coffee, please",
+        "See you tomorrow"
+    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,7 +34,7 @@ struct TryItView: View {
             // Full-bleed typing area
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text("Enter text")
+                    Text(prompt.map { "Type: \($0)" } ?? "Enter text")
                         .foregroundStyle(.tertiary)
                         .font(.body)
                         .padding(.horizontal, 16)
@@ -42,8 +51,30 @@ struct TryItView: View {
                     .focused($isFocused)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // Example sentences to try (hidden once the user starts typing).
+            if text.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Try typing one of these")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Self.examples, id: \.self) { example in
+                                Button(example) {
+                                    prompt = example
+                                    isFocused = true
+                                }
+                                .font(.subheadline)
+                                .buttonStyle(.glass)
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+            }
         }
-        .background(Color(.systemBackground))
+        .background(BrandColor.pageWash.ignoresSafeArea())
         .onTapGesture { isFocused = true }
     }
 }
