@@ -70,9 +70,9 @@ struct ProtoTypeKeyboardView: View {
                 .frame(height: ChipToolbar.barHeight)
                 .frame(maxWidth: .infinity)
                 // Lift the words so they sit where Apple's do (~27pt above the
-                // keys, measured on an iPhone 14 Pro). Centered in the 30pt frame
-                // they sat ~8pt low.
-                .offset(y: -8)
+                // keys, measured on an iPhone 14 Pro). Centered in the 39pt frame
+                // they'd sit ~4pt low.
+                .offset(y: -4)
                 .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
             }
         )
