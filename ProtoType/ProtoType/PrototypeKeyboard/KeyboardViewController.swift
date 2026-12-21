@@ -44,6 +44,13 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
         // setting, so force it on for the same reason.
         state.keyboardContext.settings.isCapsLockShortcutEnabled = true
 
+        // Light/dark switch: update KeyboardKit's color scheme the moment iOS
+        // flips it, so the keys change in the same frame as the bar instead of
+        // lagging a beat behind.
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: KeyboardViewController, _: UITraitCollection) in
+            controller.state.keyboardContext.sync(with: controller)
+        }
+
         swipeTyper.attach(to: self)
         applyFeedbackSettings()
         loadEngines()
@@ -151,6 +158,7 @@ final class KeyboardViewController: KeyboardInputViewController, UIInputViewAudi
                 services: controller.services,
                 swipeTyper: self.swipeTyper,
                 autocompleteContext: controller.state.autocompleteContext,
+                keyboardContext: controller.state.keyboardContext,
                 textBeforeCursor: { [weak self] in
                     self?.textDocumentProxy.documentContextBeforeInput ?? ""
                 }

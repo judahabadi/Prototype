@@ -13,6 +13,8 @@ struct ProtoTypeKeyboardView: View {
     let services: Keyboard.Services
     let swipeTyper: SwipeTyper
     @ObservedObject var autocompleteContext: AutocompleteContext
+    /// Source of the keys' light/dark colors; the bar follows it too.
+    @ObservedObject var keyboardContext: KeyboardContext
     /// Text before the cursor, so the download hint only shows in an empty field
     /// (it never hides suggestions mid-typing).
     var textBeforeCursor: () -> String = { "" }
@@ -92,6 +94,11 @@ struct ProtoTypeKeyboardView: View {
         // Reserve the toolbar slot height so the bar matches Apple's height across
         // devices (KeyboardKit's default slot is taller). See ChipToolbar.barHeight.
         .autocompleteToolbarStyle(Autocomplete.ToolbarStyle(height: ChipToolbar.barHeight))
+        // Light/dark: the keys and the bar read one color scheme (KeyboardKit's),
+        // so they switch together, and the switch is instant (no half-faded
+        // frame) like Apple's keyboard.
+        .environment(\.colorScheme, keyboardContext.colorScheme)
+        .animation(nil, value: keyboardContext.colorScheme)
         .keyboardCalloutActions { params in
             // Long-press accent popups (é, ñ, ü, ç…) for Latin-script languages.
             if case let .character(char) = params.action,
