@@ -90,8 +90,33 @@ struct PaywallView: View {
 
             Spacer()
 
-            // CTA
+            // Restore + legal (the buy button is pinned below)
             VStack(spacing: 12) {
+                Button("Restore Purchase") {
+                    Task { await manager.restore() }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+                Text("Cancel anytime in Settings → Apple ID → Subscriptions.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+
+                HStack(spacing: 16) {
+                    Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                    Button("Privacy Policy") { showPrivacyPolicy = true }
+                }
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
                 if manager.trialLength != nil {
                     Label("No payment due now", systemImage: "checkmark")
                         .font(.footnote.weight(.semibold))
@@ -116,28 +141,11 @@ struct PaywallView: View {
                 .tint(BrandColor.navy)
                 .disabled(manager.isLoading || manager.displayPrice == nil)
 
-                Button("Restore Purchase") {
-                    Task { await manager.restore() }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-                Text("Cancel anytime in Settings → Apple ID → Subscriptions.")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-
-                HStack(spacing: 16) {
-                    Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                    Button("Privacy Policy") { showPrivacyPolicy = true }
-                }
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-        }
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+            .background(Color(.systemGroupedBackground))
         }
         .background(Color(.systemGroupedBackground))
         .presentationDetents([.fraction(0.93)])
