@@ -48,6 +48,21 @@ final class SubscriptionManager {
         return "\(period.value)-\(unit)"
     }
 
+    /// The day the free trial ends and billing starts, if the user is eligible.
+    var trialEndDate: Date? {
+        guard trialLength != nil,
+              let period = product?.subscription?.introductoryOffer?.period else { return nil }
+        let component: Calendar.Component
+        switch period.unit {
+        case .day: component = .day
+        case .week: component = .weekOfYear
+        case .month: component = .month
+        case .year: component = .year
+        @unknown default: component = .day
+        }
+        return Calendar.current.date(byAdding: component, value: period.value, to: .now)
+    }
+
     private init() {
         Task { await refresh() }
         Task { await listenForTransactions() }
