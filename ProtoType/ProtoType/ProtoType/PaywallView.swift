@@ -52,6 +52,11 @@ struct PaywallView: View {
                 .padding(.trailing, 16)
             }
 
+            // Show the result: what the keyboard looks like while typing.
+            TranslationDemo()
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+
             // Features
             VStack(spacing: 0) {
                 FeatureRow(icon: "text.bubble", color: .accentColor,
@@ -73,10 +78,26 @@ struct PaywallView: View {
             .padding(.horizontal, 20)
             .padding(.top, 16)
 
+            // How the free trial works (only when Apple offers one).
+            if let trial = manager.trialLength, let product = manager.product,
+               let endDate = manager.trialEndDate {
+                TrialTimeline(trial: trial, price: product.displayPrice,
+                              dueToday: Decimal(0).formatted(product.priceFormatStyle),
+                              endDate: endDate)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
+            }
+
             Spacer()
 
             // CTA
             VStack(spacing: 12) {
+                if manager.trialLength != nil {
+                    Label("No payment due now", systemImage: "checkmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.green)
+                }
+
                 Button {
                     Task { await subscribe() }
                 } label: {
@@ -153,6 +174,97 @@ struct PaywallView: View {
     }
 }
 
+/// A mock of the keyboard's word bar: English words with their translation.
+private struct TranslationDemo: View {
+    private let words = [("hello", "hola"), ("friend", "amigo"), ("how", "cómo")]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Type in English. See Spanish as you go.")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 0) {
+                ForEach(Array(words.enumerated()), id: \.offset) { index, pair in
+                    if index > 0 {
+                        Divider().frame(height: 20)
+                    }
+                    Text("\(pair.0) \(Text("(\(pair.1))").foregroundStyle(Color.accentColor))")
+                        .font(.callout)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 12)
+            .background(Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 12))
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Today → reminder → billed" timeline, with "Due today $0.00".
+/// Wording stays honest: we don't send our own reminder, so the middle
+/// step tells people when to cancel instead of promising a notification.
+private struct TrialTimeline: View {
+    let trial: String
+    let price: String
+    let dueToday: String
+    let endDate: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            step(icon: "lock.open.fill", title: "Today",
+                 detail: "Full access to Premium. Nothing to pay.", isLast: false)
+            step(icon: "bell.fill", title: "Before \(endDate.formatted(.dateTime.month(.wide).day()))",
+                 detail: "Cancel anytime in Settings and you won't be charged.", isLast: false)
+            step(icon: "star.fill", title: endDate.formatted(.dateTime.month(.wide).day()),
+                 detail: "Your \(trial) trial ends. \(price)/month starts.", isLast: true)
+
+            Divider().padding(.vertical, 10)
+
+            HStack {
+                Text("Due today").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(dueToday)
+                    .font(.subheadline.weight(.semibold))
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func step(icon: String, title: String, detail: String, isLast: Bool) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 0) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(BrandColor.navy, in: .circle)
+                if !isLast {
+                    Rectangle()
+                        .fill(BrandColor.navy.opacity(0.25))
+                        .frame(width: 2)
+                        .frame(minHeight: 14)
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, isLast ? 0 : 8)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct FeatureRow: View {
     let icon: String
     let color: Color
@@ -180,6 +292,13 @@ private struct FeatureRow: View {
         }
         .padding(.vertical, 12)
     }
+}
+
+#Preview("Trial timeline") {
+    TrialTimeline(trial: "3-day", price: "$4.99", dueToday: "$0.00",
+                  endDate: Calendar.current.date(byAdding: .day, value: 3, to: .now)!)
+        .padding()
+        .background(Color(.systemGroupedBackground))
 }
 
 #Preview("Sheet") {
